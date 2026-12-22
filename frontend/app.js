@@ -26,9 +26,10 @@ function task(fn) {
     document.body.classList.add('busy');
     all('button').forEach(b=>b.disabled=true);
     try {await fn(event);}
-    catch(e){notify(e.shortMessage || e.message,true);}
+    catch(e){notify(e.shortMessage || e.message,true);$('notice').scrollIntoView({block:'nearest'});}
     finally {
       running=false;
+      $('demo').firstElementChild.textContent=tr('Try the demo','डेमो आज़माएँ');
       document.body.classList.remove('busy');
       all('button').forEach(b=>b.disabled=false);
     }
@@ -49,8 +50,10 @@ function add(parent,tag,text,cls='') {
   return el;
 }
 function tab(id) {
+  if(!profile) id='';
+  else if(window.scrollY>100) window.scrollTo(0,0);
   all('section.grid').forEach(s=>s.hidden=s.id!==id);
-  all('[data-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.tab===id));
+  all('[data-tab]').forEach(b=>{ b.classList.toggle('selected',b.dataset.tab===id); b.setAttribute('aria-pressed',String(b.dataset.tab===id)); });
 }
 all('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 tab('holder');
@@ -66,16 +69,32 @@ function language(){
     el.dataset.en??=el.textContent;
     el.textContent=tr(el.dataset.en,el.dataset.hi);
   });
+  for(const id of ['requestId','collect']) $(id).placeholder=tr('Paste the request code','अनुरोध कोड डालें');
   $('lang').textContent=tr('हिन्दी','English');
   const n=$('policy').value||'5';
   $('policy').replaceChildren(...policies.map((_,i)=>new Option(policyName(i),i)));
   $('policy').value=n;
+  const chosen=$('choice').value||'5';
+  $('choice').replaceChildren(...policies.map((_,i)=>new Option(policyName(i),i)));
+  $('choice').value=chosen;
+  criteria();
   rule();
   render();
 }
 $('theme').onclick=()=>localStorage.theme=document.documentElement.classList.toggle('dark')?'dark':'light';
 document.documentElement.classList.toggle('dark',localStorage.theme==='dark');
-$('lang').onclick=()=>{hindi=!hindi;language();};
+$('lang').onclick=()=>{
+  hindi=!hindi;
+  language();
+  if(profile){
+    notify(provider?tr('Wallet connected','वॉलेट जुड़ गया'):tr('Your temporary wallet lasts until you reload.','रीलोड करने पर अस्थायी वॉलेट हट जाएगा।'));
+    if(receipt){
+      const summary=policyName(receipt.policy)+' · '+verdict(receipt.eligible);
+      $('result').textContent=summary;
+      if(!$('seeHistory').hidden) $('demoResult').textContent=tr('Proof verified','प्रमाण सत्यापित')+' · '+summary;
+    }
+  }
+};
 $('policy').onchange=rule;
 function render(){
   const mine=profile?.cards.filter(c=>c.wallet===profile.wallet)||[];
@@ -90,12 +109,19 @@ function render(){
   $('sampleNotice').hidden=!profile?.sampleMode;
   if(profile) {
     $('connect').textContent=tr('Disconnect','डिस्कनेक्ट');
-    $('identity').textContent=profile.wallet;
+    $('identity').hidden=false;
+    $('identity').textContent=(provider?tr('Connected wallet','वॉलेट'):tr('Temporary wallet','अस्थायी वॉलेट'))+'  ·  '+profile.wallet.slice(0,6)+'…'+profile.wallet.slice(-4);
+    $('identity').title=profile.wallet;
+    $('landing').hidden=true;
+    document.querySelector('nav').hidden=false;
+    document.querySelector('[data-tab=guide]').hidden=!profile.sampleMode;
+    document.querySelector('[data-tab=issuer]').hidden=profile.sampleMode;
+    $('advanced').hidden=!provider;
   }
   for(const [id,rows] of [['cards',mine],['registry',profile?.issuer?profile.cards:[]]]){
     const box=$(id);
     box.replaceChildren();
-    if(!rows.length) add(box,'p',tr('No credentials yet.','अभी कोई प्रमाणपत्र नहीं।'));
+    if(!rows.length && (id!=='cards'||!profile?.sampleMode)) add(box,'p',tr('No credentials yet.','अभी कोई प्रमाणपत्र नहीं।'));
     for(const c of rows){
       const row=add(box,'div','','row');
       add(row,'strong','#'+c.serial.slice(-10));
@@ -134,7 +160,9 @@ async function connect(demo){
     try{await api('logout');}finally{location.reload();}
     return;
   }
+  if(demo) $('demo').firstElementChild.textContent=tr('Starting…','शुरू हो रहा है…');
   if(!demo && !window.ethereum) throw Error('Install MetaMask or use the temporary demo wallet');
+  if(demo) provider=null;
   if(!demo) provider=new ethers.BrowserProvider(window.ethereum);
   const signer=demo?ethers.Wallet.createRandom():await provider.getSigner();
   const address=await signer.getAddress();
@@ -143,14 +171,17 @@ async function connect(demo){
   token=(await api('login',{message,signature})).token;
   if(!demo) window.ethereum.on('accountsChanged',()=>location.reload());
   await refresh();
-  notify(demo?tr('Temporary wallet. Reloading loses access. Use Holder for a sample or Issuer for authorized issuance.','अस्थायी वॉलेट। रीफ़्रेश करने पर पहुँच समाप्त होगी।'):tr('Wallet connected','वॉलेट जुड़ गया'));
+  tab(profile.sampleMode?'guide':'holder');
+  window.scrollTo(0,0);
+  if(profile.sampleMode){notify(demo?tr('Your temporary wallet lasts until you reload. Try any check below.','रीलोड करने पर अस्थायी वॉलेट हट जाएगा। नीचे जाँच चुनें।'):tr('Choose a check to try with sample data.','नमूने की जाँच चुनें।'));return;}
+  notify(demo?tr('Temporary wallet. Reloading loses access. Open Issuer to create a credential.','अस्थायी वॉलेट। रीफ़्रेश करने पर पहुँच समाप्त होगी।'):tr('Wallet connected','वॉलेट जुड़ गया'));
 }
 $('connect').onclick=task(()=>connect(false));
 $('demo').onclick=task(()=>connect(true));
 $('sample').onclick=task(async()=>{
   await api('sample');
   await refresh();
-  notify('Fictional credential ready. Open Verifier and create a request.');
+  notify(tr('Sample ready. Open Verify to create a request or paste a code here.','नमूना तैयार है। सत्यापनकर्ता से कोड लें।'));
 });
 $('unlock').onclick=task(async()=>{
   await api('unlock',{code:$('code').value.trim()});
@@ -185,12 +216,15 @@ function resetReview(){
 $('serial').onchange=resetReview;
 $('requestId').oninput=resetReview;
 $('request').onclick=task(async()=>{
+  $('demoResult').textContent='';
+  $('seeHistory').hidden=true;
   const {id}=await api('request',{policy:Number($('policy').value)});
   resetReview();
   $('collect').value=$('requestId').value=id;
   $('result').textContent='';
   await qr($('invite'),id);
-  notify(tr('Share this code or open Holder in this tab.','कोड साझा करें या धारक टैब खोलें।'));
+  add($('invite'),'button',tr('Continue in my wallet','मेरे वॉलेट में जाएँ'),'soft').onclick=()=>tab('holder');
+  notify(tr('Share the code with the holder or continue in My wallet.','कोड साझा करें या धारक टैब खोलें।'));
 });
 all('[data-target]').forEach(input=>input.onchange=task(async()=>{
   const image=await createImageBitmap(input.files[0]);
@@ -213,6 +247,7 @@ $('review').onclick=task(async()=>{
   pending=input;
   $('details').textContent=policyName(input.policy)+' · '+requester;
   $('reviewBox').hidden=false;
+  $('reviewBox').scrollIntoView({block:'nearest'});
   notify(tr('Review the requirement and requesting wallet.','शर्त और अनुरोधकर्ता का पता जाँचें।'));
 });
 $('present').onclick=task(async()=>{
@@ -224,6 +259,7 @@ $('present').onclick=task(async()=>{
   resetReview();
   notify(verdict(eligible)+tr(' · Proof submitted',' · प्रमाण भेजा गया'));
   await qr($('shared'),input.challenge);
+  if($('collect').value===input.challenge) add($('shared'),'button',tr('Continue to verification','सत्यापन करें')).onclick=()=>tab('verifier');
 });
 $('verify').onclick=task(async()=>{
   receipt=null;
@@ -265,6 +301,7 @@ async function hostedMode(){
   if(!response.ok) return;
   const {standalone}=await response.json();
   if(!standalone) return;
+  $('landing').hidden=true;
   $('offline').hidden=false;
   for(const el of all('nav,section.grid,#connect,#identity,#notice')) el.hidden=true;
   $('tryProof').onclick=task(async()=>{
@@ -282,3 +319,43 @@ async function hostedMode(){
   });
 }
 hostedMode().catch(()=>{});
+
+function criteria(){
+  $('criteria').textContent=$('choice').value==='5'
+    ? tr('Ages 18–25, annual income below ₹250,000, state 12 and student status.','आयु 18–25, सालाना आय ₹250,000 से कम, राज्य 12 और विद्यार्थी होना ज़रूरी है।')
+    :policyName($('choice').value);
+}
+$('choice').onchange=()=>{
+  criteria();
+  $('demoResult').textContent='';
+  $('seeHistory').hidden=true;
+};
+$('seeHistory').onclick=()=>{
+  tab('verifier');
+  $('history').scrollIntoView({block:'center'});
+};
+$('runDemo').onclick=task(async()=>{
+  const policy=Number($('choice').value);
+  const status=$('demoResult');
+  $('seeHistory').hidden=true;
+  $('choice').disabled=true;
+  status.textContent=tr('Getting your sample…','नमूना मिल रहा है…');
+  status.scrollIntoView({block:'nearest'});
+  try {
+    const {serial}=await api('sample');
+    const {id}=await api('request',{policy});
+    const {requester,...input}=await api('input',{serial,id});
+    status.textContent=tr('Generating proof in your browser…','प्रमाण बन रहा है…');
+    const proof=await snarkjs.groth16.fullProve(input,'/credential.wasm','/credential.zkey');
+    status.textContent=tr('Verifying proof…','प्रमाण जाँचा जा रहा है…');
+    await api('present',{id,...proof});
+    receipt=await api('verify',{id});
+    status.textContent=tr('Proof verified','प्रमाण सत्यापित')+' · '+policyName(policy)+' · '+verdict(receipt.eligible);
+    $('seeHistory').hidden=false;
+    $('result').textContent=policyName(policy)+' · '+verdict(receipt.eligible);
+    await refresh();
+  } catch(e) {
+    if($('seeHistory').hidden) status.textContent=tr('Check failed. Please try again.','फिर से कोशिश करें।');
+    throw e;
+  } finally { $('choice').disabled=false; }
+});

@@ -15,6 +15,7 @@ try {
     const click=selector=>page.click(selector);
     const tab=id=>click('[data-tab="'+id+'"]');
     await click('#demo');
+    await tab('holder');
     await click('#sample');
     await page.waitForSelector('#cards .row');
   await tab('verifier');
