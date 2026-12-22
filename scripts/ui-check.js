@@ -16,6 +16,11 @@ try{
   await p.waitForTimeout(250);
   await p.screenshot({path:'out/'+name+'.jpg',fullPage:true});
   if(name==='home'||name==='phone'){
+   const heading=p.getByRole('heading',{name:'Verity',exact:true});
+   const box=await heading.boundingBox();
+   const login=await p.locator('#signIn').boundingBox();
+   assert(box && box.y>=0 && box.y+box.height<login.y);
+   assert(Math.abs(box.x+box.width/2-width/2)<1);
    assert.deepEqual(await p.locator('button:visible').allTextContents(),['Log in','Create account']);
    await p.mouse.wheel(0,800);
    await p.waitForTimeout(100);

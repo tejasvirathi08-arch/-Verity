@@ -129,3 +129,19 @@ body:has(#landing:not([hidden])) :is(header,footer,main>:not(#landing)){display:
 #alternatives{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;border-top:1px solid var(--edge);padding-top:14px}
 @media(max-width:760px){#landing .art{width:119vw;right:-21vw;top:42%}}
 @media(max-height:180px){.entryActions{display:flex;width:min(100%,420px)}.entryActions button{min-height:36px;padding:6px}}
+
+.entryActions .wordmark{
+  margin:0 0 18px;text-align:center;font-size:clamp(62px,10vw,88px);
+  line-height:1.12;font-weight:750;letter-spacing:-.065em;color:var(--brand);
+  background:linear-gradient(115deg,var(--ink) 12%,var(--brand) 82%);
+  background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+@media(forced-colors:active){.wordmark{-webkit-text-fill-color:CanvasText}}
+@media(max-height:310px){
+  .entryActions{gap:8px}
+  .entryActions .wordmark{font-size:clamp(26px,16vh,48px);margin:0}
+}
+@media(max-height:210px){
+  .entryActions{display:grid;grid-template-columns:1fr 1fr;width:min(100%,420px)}
+  .entryActions .wordmark{grid-column:1/-1}
+}
