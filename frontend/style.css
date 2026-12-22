@@ -145,3 +145,19 @@ body:has(#landing:not([hidden])) :is(header,footer,main>:not(#landing)){display:
   .entryActions{display:grid;grid-template-columns:1fr 1fr;width:min(100%,420px)}
   .entryActions .wordmark{grid-column:1/-1}
 }
+
+/* Faint credential engraving behind the login controls. */
+#landing .watermark{
+  position:absolute;width:54%;height:auto;color:var(--brand);opacity:.12;
+  transform:rotate(10deg);pointer-events:none;
+}
+#landing .engraving{
+  position:absolute;left:0;bottom:0;width:min(57vw,87vh);height:auto;
+  stroke:var(--brand);stroke-width:1;opacity:.15;pointer-events:none;z-index:-1;
+  mask-image:linear-gradient(48deg,#000 10%,transparent 69%);
+}
+@media(max-width:760px){
+  #landing .watermark{width:40%;top:47%}
+  #landing .engraving{width:110vw;top:0;bottom:auto;transform:scaleY(-1)}
+}
+@media(forced-colors:active){.watermark,.engraving{display:none}}
