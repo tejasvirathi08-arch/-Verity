@@ -25,7 +25,8 @@
     "test:postgres": "node scripts/postgres.test.js",
     "secrets:web": "node scripts/cloud-secrets.js",
     "test:live": "node scripts/live.test.js",
-    "test:ui": "node scripts/ui-check.js"
+    "test:ui": "node scripts/ui-check.js",
+    "test:accounts": "node scripts/accounts.test.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
@@ -37,12 +38,13 @@
     "playwright-core": "^1.66.1"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "circomlibjs": "^0.1.7",
+    "ethers": "^6.13.2",
     "jsqr": "^1.4.0",
     "postgres": "^4.3.0",
     "qrcode": "^1.5.4",
-    "snarkjs": "^0.7.6",
-    "ethers": "^6.13.2"
+    "snarkjs": "^0.7.6"
   },
   "engines": {
     "node": "24.x"

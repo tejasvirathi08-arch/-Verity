@@ -113,3 +113,18 @@ article,#notice,#reviewBox{scroll-margin-top:60px}
 .busy #working{background:linear-gradient(90deg,var(--brand),#b5afff,var(--brand));background-size:200%;animation:progress 1.2s linear infinite}
 @keyframes progress{to{background-position:200%}}
 @media(prefers-reduced-motion:reduce){.busy #working{animation:none}}
+
+dialog{color:var(--ink);background:var(--paper);width:min(430px,93vw);border:1px solid var(--edge);border-radius:24px;padding:28px;box-shadow:0 20px 90px #0003}
+dialog::backdrop{background:#17143488;backdrop-filter:blur(4px)}
+#closeAuth{float:right;font-size:24px;padding:0 8px}
+dialog h2{margin-bottom:8px}
+#googleAuth,#authSubmit,#changeMode{width:100%;margin-top:12px}
+.methods{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin:16px 0}
+.methods button{flex:1;padding:6px;font-size:14px}
+.methods button[aria-pressed=false]{background:none;color:var(--sub)}
+#authFeedback{margin-top:12px;color:var(--sub)}
+#authFeedback.error{color:var(--brand)}
+.actions .secondary{background:var(--paper);color:var(--ink);border-color:var(--edge);box-shadow:none}
+.actions:has(#register:not([hidden])) a{display:none}
+#googleAuth.unavailable{background:var(--bg);color:var(--sub)}
+@media(max-width:600px){header{flex-wrap:wrap;gap:6px}.tools{gap:2px}#signIn,#connect{font-size:13px;padding:7px}.logo{font-size:19px}.logo svg{width:24px;height:24px}dialog{padding:20px}}

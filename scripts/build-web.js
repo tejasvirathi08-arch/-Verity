@@ -8,3 +8,4 @@ copyFileSync('node_modules/snarkjs/build/snarkjs.min.js','public/snark.js');
 
 copyFileSync('release/verification_key.json','public/verification_key.json');
 copyFileSync('release/example.json','public/example.json');
+copyFileSync('node_modules/@supabase/supabase-js/dist/umd/supabase.js','public/supabase.js');

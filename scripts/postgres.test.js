@@ -71,7 +71,13 @@ async function run(){
   assert.equal(sampleInput.age,21);
   assert.equal(sampleInput.holder,BigInt(verifier.address).toString());
   await assert.rejects(sampleApi('issue',sample,token));
-  console.log('Sample wallet isolation passed');
+  const account=Wallet.createRandom().address;
+  const self=await sampleApi('status',{},undefined,account);
+  assert.equal(self.issuer,false);
+  assert.equal(self.cards.length,0);
+  await assert.rejects(sampleApi('input',{...request,...sampleCard},undefined,account));
+  await assert.rejects(instances[0]('issue',sample,undefined,admin.address));
+  console.log('Sample wallet and account isolation passed');
   console.log('Wallet login, roles, QR, renewal, eligibility, replay and revocation passed');
 }
 

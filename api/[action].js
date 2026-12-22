@@ -1,3 +1,4 @@
+import {authUrl,accountFor} from '../lib/accounts.js';
 import { readFileSync } from 'node:fs';
 import { getAddress } from 'ethers';
 import { service, RequestError } from '../lib/service.js';
@@ -25,8 +26,9 @@ export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Content-Type','application/json');
   const reject=(status,error)=>{res.statusCode=status;res.end(JSON.stringify({error}));};
+  const key=process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if(req.url.split('?')[0]==='/api/config') {
-    return res.end(JSON.stringify({standalone:!process.env.POSTGRES_URL}));
+    return res.end(JSON.stringify({standalone:!process.env.POSTGRES_URL,authUrl,publishableKey:key?.startsWith("sb_publishable_")?key:undefined}));
   }
   if(req.method!=='POST'||!req.headers.origin||req.headers.origin!==process.env.PUBLIC_ORIGIN)
     return reject(403,'Check deployment origin');
@@ -38,7 +40,10 @@ export default async function handler(req,res) {
     ready??=initialize();
     const api=await ready;
     const token=req.headers.authorization?.match(/^Bearer ([0-9]+)$/)?.[1];
-    res.end(JSON.stringify(await api(action,body,token)));
+    const jwt=req.headers.authorization?.match(/^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/)?.[1];
+    const account=jwt && await accountFor(jwt,key,Buffer.from(process.env.VERITY_STORAGE_KEY,'hex'));
+    if(jwt && !account) return reject(401,'Sign in again to continue.');
+    res.end(JSON.stringify(await api(action,body,token,account)));
   } catch(e) {
     if(e instanceof RequestError) return reject(400,e.message);
     if(e instanceof SyntaxError||e.code==='INVALID_ARGUMENT') return reject(400,'Invalid input');

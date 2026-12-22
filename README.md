@@ -8,6 +8,10 @@ Verity lets an issuer sign fictional claims, a holder prove one eligibility rule
 
 Open [Verity](https://verity-credential-studio.vercel.app), select **Try the demo**, pick a requirement and select **Generate & verify**. The public site uses fictional samples. **My wallet** and **Verify** support the separate QR workflow.
 
+## Accounts
+
+Choose **Create account** or **Sign in** on the hosted site. Open the emailed link in the same browser. Google and SMS depend on the configured Supabase providers. Account history is separate from wallet history. Guest sessions remain available through **Try the demo**.
+
 ## Cloud deployment
 
 See [Vercel and Supabase setup](DEPLOY.md) for the hosted version. The following instructions cover local SQLite mode.

@@ -46,3 +46,13 @@ Run `npm ci`, `npm run build:web` and `npm run test:postgres`. The test applies 
 The release directory contains only the public WASM, proving key, verification key and contract artifact from one matching demo build. After circuit changes run `npm run full-demo`, `npm test`, `npm run release:web`, `npm run build:web` and `npm run test:postgres`. Commit all matching release files together. No witness, sample claim, signing secret or setup randomness belongs there.
 
 Pending requests and sessions are shared across function instances and expire automatically when checked. Expired rows are deleted on the next login challenge. For stricter retention use scheduled database cleanup. The project remains a single-issuer demo. It needs independent review, managed key custody and operational safeguards before use with real identities.
+
+## Account sign-in
+
+Set SUPABASE_PUBLISHABLE_KEY to the project's public sb_publishable_ key in Vercel. The project origin in lib/accounts.js and connect-src in vercel.json must match your Supabase project. Never expose a secret or service role key. Set the Supabase Auth Site URL to PUBLIC_ORIGIN. Keep email confirmation enabled and configure custom SMTP for external users.
+
+For Google, register the Supabase Auth callback shown on the Google provider settings page as an authorized redirect URI for a Google OAuth web client. Save the client ID and secret in Supabase Auth and enable Google. For phone login, configure an SMS provider, enable Phone and configure delivery limits before accepting public traffic. The site reads provider availability when loaded. Reload after changes.
+
+Email links use PKCE and must be opened in the browser that requested them. Mobile numbers include the international country code. Signing in with an account selects a persistent, pseudonymous holder ID. It cannot sign Ethereum transactions or grant issuer privileges. Wallet sessions and previous temporary credentials are separate. Changing the storage key will also change derived account IDs.
+
+After building the web bundle, use npm run test:accounts for a Chrome test with simulated providers. No email or SMS is sent by this test.

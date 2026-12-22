@@ -1,0 +1,57 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({channel:'chrome'});
+const url='https://verity-credential-studio.vercel.app/';
+const auth='https://knlllfffcfwjtglzpztg.supabase.co';
+try {
+ const page=await browser.newPage({viewport:{width:375,height:800}});
+ page.setDefaultTimeout(10000);
+ page.on('pageerror',e=>console.log(e.message));
+ const calls=[];
+ await page.route(url+'**',route=>{
+   const file=new URL(route.request().url()).pathname.slice(1)||'index.html';
+   if(file==='api/config') return route.fulfill({json:{publishableKey:'sb_publishable_example',authUrl:auth}});
+   if(file==='api/status')return route.fulfill({json:{cards:[],history:[],wallet:'0x0123456789012345678901234567890123456789',issuer:false,sampleMode:true}});
+   return route.fulfill({path:'public/'+file,headers:{'Content-Security-Policy':"default-src 'self'; connect-src 'self' "+auth+"; img-src 'self' data:"}});
+ });
+ await page.route(auth+'/**',route=>{
+   const req=route.request(), path=new URL(req.url()).pathname;
+   const headers={'Access-Control-Allow-Origin':url.slice(0,-1),'Access-Control-Allow-Headers':'*'};
+   if(path.endsWith('/settings'))return route.fulfill({headers,json:{external:{google:true,phone:true,email:true}}});
+   if(path.endsWith('/authorize'))return route.fulfill({body:'OAuth test',contentType:'text/plain'});
+   if(req.method()==='POST')calls.push(req.postDataJSON());
+   if(path.endsWith('/verify'))return route.fulfill({headers,json:{access_token:'demo.test.token',refresh_token:'sample',expires_in:3600,token_type:'bearer',user:{id:'demo-account'}}});
+   return route.fulfill({headers,json:{}});
+ });
+ await page.goto(url);
+ await page.click('#register');
+ await page.fill('#accountEmail','fixture@example.com');
+ await page.click('#authSubmit');
+ await page.waitForFunction(()=>document.querySelector('#authFeedback').textContent.includes('inbox'));
+ assert.equal(calls.at(-1).create_user,true);
+ await page.click('#changeMode');
+ await page.click('#authSubmit');
+ await page.waitForFunction(()=>document.querySelector('#authFeedback').textContent.includes('inbox'));
+ assert.equal(calls.at(-1).create_user,false);
+ await page.click('#phoneMethod');
+ await page.fill('#accountPhone','+1 202 555 0142');
+ await page.click('#authSubmit');
+ await page.fill('#accountOtp','123456');
+ assert.equal(calls.at(-1).phone,'+12025550142');
+ await page.click('#authSubmit');
+ await page.waitForSelector('#runDemo');
+ assert.equal(calls.at(-1).type,'sms');
+ assert.match(await page.innerText('#identity'),/Verity account/);
+ await page.reload();
+ await page.waitForSelector('#runDemo');
+ await page.click('#connect');
+ await page.waitForSelector('#signIn');
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.click('#signIn');
+ await page.click('#googleAuth');
+ await page.waitForURL(auth+'/auth/v1/authorize**');
+ const params=new URL(page.url()).searchParams;
+ assert.equal(params.get('provider'),'google');
+ assert.equal(params.get('redirect_to'),url);
+ console.log('Simulated email, SMS, persistent session, logout and Google redirect passed');
+}finally{await browser.close();}

@@ -22,6 +22,7 @@ const db=localDatabase(dir);
 const api=await service({db,origin,issuerKey:secret('issuer.key'),storage,admin,code,key});
 function check(value,message="Invalid request"){ if(!value) throw Error(message); }
 const files = {
+  '/supabase.js':'node_modules/@supabase/supabase-js/dist/umd/supabase.js',
   '/':'frontend/index.html','/style.css':'frontend/style.css','/app.js':'frontend/app.js',
   '/ethers.js':'node_modules/ethers/dist/ethers.umd.min.js','/qr.js':'node_modules/jsqr/dist/jsQR.js',
   '/snark.js':'node_modules/snarkjs/build/snarkjs.min.js','/credential.wasm':'out/credential_js/credential.wasm',

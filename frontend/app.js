@@ -9,7 +9,7 @@ const policies = [
   ['Scholarship','छात्रवृत्ति']
 ];
 let hindi = localStorage.lang === 'hi';
-let token, profile, provider, pending, receipt, running=false;
+let authClient, accountId, token, profile, provider, pending, receipt, running=false;
 const tr=(en,hi)=>hindi?hi:en;
 const policyName=n=>policies[n][Number(hindi)];
 const verdict=ok=>ok?tr('Eligible','पात्र'):tr('Not eligible','अपात्र');
@@ -36,8 +36,14 @@ function task(fn) {
   };
 }
 async function api(path,data={}) {
+  let bearer=token;
+  if(accountId){
+    const {data:{session}}=await authClient.auth.getSession();
+    if(session?.user.id!==accountId) throw Error('Please sign in again.');
+    bearer=session.access_token;
+  }
   const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',
-    Authorization:'Bearer '+(token||'')},body:JSON.stringify(data)});
+    Authorization:'Bearer '+(bearer||'')},body:JSON.stringify(data)});
   const reply=await r.json();
   if(!r.ok) throw Error(reply.error);
   return reply;
@@ -87,7 +93,7 @@ $('lang').onclick=()=>{
   hindi=!hindi;
   language();
   if(profile){
-    notify(provider?tr('Wallet connected','वॉलेट जुड़ गया'):tr('Your temporary wallet lasts until you reload.','रीलोड करने पर अस्थायी वॉलेट हट जाएगा।'));
+    notify(accountId?tr('Signed in','साइन इन किया गया'):provider?tr('Wallet connected','वॉलेट जुड़ गया'):tr('Your temporary wallet lasts until you reload.','रीलोड करने पर अस्थायी वॉलेट हट जाएगा।'));
     if(receipt){
       const summary=policyName(receipt.policy)+' · '+verdict(receipt.eligible);
       $('result').textContent=summary;
@@ -108,9 +114,10 @@ function render(){
   $('sampleBox').hidden=!profile?.sampleMode||active.length>0;
   $('sampleNotice').hidden=!profile?.sampleMode;
   if(profile) {
-    $('connect').textContent=tr('Disconnect','डिस्कनेक्ट');
+    $('signIn').hidden=true;
+    $('connect').textContent=accountId?tr('Sign out','साइन आउट'):tr('Disconnect','डिस्कनेक्ट');
     $('identity').hidden=false;
-    $('identity').textContent=(provider?tr('Connected wallet','वॉलेट'):tr('Temporary wallet','अस्थायी वॉलेट'))+'  ·  '+profile.wallet.slice(0,6)+'…'+profile.wallet.slice(-4);
+    $('identity').textContent=(accountId?tr('Verity account','Verity खाता'):provider?tr('Connected wallet','वॉलेट'):tr('Temporary wallet','अस्थायी वॉलेट'))+'  ·  '+profile.wallet.slice(0,6)+'…'+profile.wallet.slice(-4);
     $('identity').title=profile.wallet;
     $('landing').hidden=true;
     document.querySelector('nav').hidden=false;
@@ -154,8 +161,14 @@ function render(){
 language();
 async function refresh(){profile=await api('status');render();}
 all('.refresh').forEach(b=>b.onclick=task(refresh));
-setInterval(()=>{if(token&&!running&&!document.hidden) refresh().catch(e=>notify(e.message,true));},20000);
+setInterval(()=>{if((token||accountId)&&!running&&!document.hidden) refresh().catch(e=>notify(e.message,true));},20000);
 async function connect(demo){
+  if(accountId){
+    const {error}=await authClient.auth.signOut({scope:'local'});
+    if(error) throw error;
+    location.replace(location.pathname);
+    return;
+  }
   if(token){
     try{await api('logout');}finally{location.reload();}
     return;
@@ -299,7 +312,8 @@ $('chain').onclick=task(async()=>{
 async function hostedMode(){
   const response=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   if(!response.ok) return;
-  const {standalone}=await response.json();
+  const {standalone,authUrl,publishableKey}=await response.json();
+  if(!standalone&&publishableKey) await initAccounts(authUrl,publishableKey);
   if(!standalone) return;
   $('landing').hidden=true;
   $('offline').hidden=false;
@@ -359,3 +373,117 @@ $('runDemo').onclick=task(async()=>{
     throw e;
   } finally { $('choice').disabled=false; }
 });
+
+async function initAccounts(url,key){
+  authClient=supabase.createClient(url,key,{auth:{flowType:'pkce',detectSessionInUrl:true}});
+  const dialog=$('authDialog');
+  let creating=false, phone=false, mobile='', providers={}, busy=false;
+  const feedback=(text,error=false)=>{
+    $('authFeedback').textContent=text;
+    $('authFeedback').className=error?'error':'';
+  };
+  function showMethod(usePhone){
+    phone=usePhone;
+    mobile='';
+    $('accountOtp').value='';
+    $('authTitle').textContent=creating?tr('Create account','खाता बनाएँ'):tr('Sign in','साइन इन');
+    $('changeMode').textContent=creating?tr('Already registered? Sign in','पहले से खाता है? साइन इन'):tr('New here? Create account','नए हैं? खाता बनाएँ');
+    $('phoneMethod').setAttribute('aria-pressed',String(phone));
+    $('emailMethod').setAttribute('aria-pressed',String(!phone));
+    $('emailField').hidden=$('accountEmail').disabled=phone;
+    $('phoneField').hidden=$('accountPhone').disabled=!phone;
+    $('otpField').hidden=$('accountOtp').disabled=true;
+    $('authSubmit').textContent=phone?tr('Send SMS code','कोड भेजें'):creating?tr('Send confirmation link','पुष्टि लिंक भेजें'):tr('Send sign-in link','साइन इन लिंक भेजें');
+    $('authSubmit').hidden=phone&&!providers.phone;
+    $('phoneField').hidden=phone?!providers.phone:true;
+    $('googleAuth').classList.toggle('unavailable',!providers.google);
+    $('googleAuth').textContent=providers.google?tr('Continue with Google','Google से जारी रखें'):tr('Google · Not available yet','Google · अभी उपलब्ध नहीं');
+    feedback(phone&&!providers.phone?tr('SMS sign-in is not enabled yet. Please use email.','एसएमएस अभी उपलब्ध नहीं है। ईमेल चुनें।'):tr('Open the email link in this same browser.','ईमेल लिंक इसी ब्राउज़र में खोलें।'));
+    if(phone&&providers.phone) feedback(tr('We will send a one-time verification code.','एक सत्यापन कोड भेजा जाएगा।'));
+  }
+  async function perform(fn){
+    if(busy) return;
+    busy=true;
+    const controls=dialog.querySelectorAll('button,input');
+    const previous=Array.from(controls,c=>c.disabled);
+    controls.forEach(c=>c.disabled=true);
+    feedback(tr('Please wait…','कृपया प्रतीक्षा करें…'));
+    try { await fn(); }
+    catch(e){
+      feedback(e.status===429?'Too many requests. Wait before trying again.':
+        e.code==='email_address_not_authorized'?'Public email delivery is not enabled yet. You can still try the demo.':
+        e.message||'Sign-in failed. Please try again.',true);
+    }finally{
+      controls.forEach((c,i)=>c.disabled=previous[i]);
+      if(mobile) $('accountOtp').disabled=false;
+      busy=false;
+    }
+  }
+  function open(create){
+    if(busy)return;
+    creating=create;
+    showMethod(false);
+    dialog.showModal();
+    $('accountEmail').focus();
+  }
+  $('signIn').onclick=()=>open(false);
+  $('register').onclick=()=>open(true);
+  $('closeAuth').onclick=()=>dialog.close();
+  $('changeMode').onclick=()=>{creating=!creating;showMethod(phone);};
+  $('emailMethod').onclick=()=>showMethod(false);
+  $('phoneMethod').onclick=()=>showMethod(true);
+  $('googleAuth').onclick=()=>perform(async()=>{
+    if(!providers.google) return feedback('Google sign-in is not enabled yet. Please use email.');
+    const {error}=await authClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});
+    if(error)throw error;
+  });
+  $('authForm').onsubmit=event=>{
+    event.preventDefault();
+    perform(async()=>{
+      if(mobile){
+        const {error}=await authClient.auth.verifyOtp({phone:mobile,token:$('accountOtp').value.trim(),type:'sms'});
+        if(error)throw error;
+        location.replace('/');
+        return;
+      }
+      const options={shouldCreateUser:creating};
+      if(phone){
+        const number=$('accountPhone').value.replace(/[\s()-]/g,'');
+        if(!providers.phone||!/^\+[1-9]\d{7,14}$/.test(number))throw Error('Include the country code, for example +91.');
+        const {error}=await authClient.auth.signInWithOtp({phone:number,options});
+        if(error)throw error;
+        mobile=number;
+        $('phoneField').hidden=true;
+        $('otpField').hidden=false;
+        $('authSubmit').textContent=tr('Verify code','कोड जाँचें');
+        feedback('Enter the code sent to your mobile. Select Mobile number again to start over.');
+      }else{
+        const {error}=await authClient.auth.signInWithOtp({email:$('accountEmail').value.trim(),
+          options:{...options,emailRedirectTo:location.origin+'/'}});
+        if(error)throw error;
+        feedback(tr('Check your inbox and open the link in this browser.','अपना ईमेल देखें और लिंक इसी ब्राउज़र में खोलें।'));
+      }
+    });
+  };
+  const settings=fetch(url+'/auth/v1/settings',{headers:{apikey:key}})
+    .then(r=>r.json()).then(data=>{providers=data.external||{};}).catch(()=>{});
+  const {data:{session}}=await authClient.auth.getSession();
+  authClient.auth.onAuthStateChange((event,next)=>{
+    if(accountId&&(!next||next.user.id!==accountId))location.replace('/');
+    if(!accountId&&next&&event==='SIGNED_IN'&&!profile&&!busy&&!session)location.replace('/');
+  });
+  if(session&&!token){
+    accountId=session.user.id;
+    try {
+      await refresh();
+      tab(profile.sampleMode?'guide':'holder');
+      notify(tr('Signed in. Your credentials and history are saved to this account.','आपका खाता जुड़ गया है।'));
+      return;
+    }catch(e){
+      accountId=null;
+      notify(e.message,true);
+    }
+  }
+  await settings;
+  if(!token) $('signIn').hidden=$('register').hidden=false;
+}
