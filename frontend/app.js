@@ -83,6 +83,7 @@ function render(){
   const selected=$('serial').value;
   $('serial').replaceChildren(...active.map(c=>new Option('#'+c.serial.slice(-10),c.serial)));
   if(active.some(c=>c.serial===selected)) $('serial').value=selected;
+  $('unlock').hidden=$('code').hidden=!!profile&&!profile.local;
   $('issue').hidden=!profile?.issuer;
   $('unlockBox').hidden=!!profile?.issuer;
   if(profile) {

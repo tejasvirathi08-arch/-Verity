@@ -19,22 +19,31 @@
     "start": "node server.js",
     "chain": "hardhat node --hostname 127.0.0.1",
     "test:browser": "node scripts/browser.test.js",
-    "import:setup": "node scripts/import_setup.js && npm run prepare:verifier && npm run compile:verifier"
+    "import:setup": "node scripts/import_setup.js && npm run prepare:verifier && npm run compile:verifier",
+    "build:web": "node scripts/build-web.js",
+    "release:web": "node scripts/release.js",
+    "test:postgres": "node scripts/postgres.test.js",
+    "secrets:web": "node scripts/cloud-secrets.js"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
     "circom": "^0.5.33",
     "circom2": "^0.2.23",
     "circomlib": "^0.5.5",
     "ejs": "^3.1.10",
-    "ethers": "^6.13.2",
     "hardhat": "^2.22.13",
-    "playwright-core": "^1.66.1",
-    "snarkjs": "^0.7.6"
+    "playwright-core": "^1.66.1"
   },
   "dependencies": {
     "circomlibjs": "^0.1.7",
     "jsqr": "^1.4.0",
-    "qrcode": "^1.5.4"
+    "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
+    "snarkjs": "^0.7.6",
+    "ethers": "^6.13.2"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

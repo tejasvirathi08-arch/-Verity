@@ -1,0 +1,66 @@
+import { PGlite } from '@electric-sql/pglite';
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { service } from '../lib/service.js';
+import { adapter } from '../lib/postgres.js';
+import { Wallet } from 'ethers';
+import { groth16 } from 'snarkjs';
+import assert from 'node:assert/strict';
+
+const [admin,holder,verifier]=Array.from({length:3},()=>Wallet.createRandom());
+const pg=new PGlite();
+const driver=client=>({
+  unsafe:async(text,args)=>(await client.query(text,args)).rows,
+  begin:fn=>client.transaction(tx=>fn(driver(tx)))
+});
+await pg.exec(readFileSync('supabase/migrations/202612220001_verity.sql','utf8'));
+const config={db:adapter(driver(pg)),issuerKey:randomBytes(32),storage:randomBytes(32),
+  origin:'https://demo.example',admin:admin.address,code:null,
+  key:JSON.parse(readFileSync('release/verification_key.json'))};
+const instances=[await service(config),await service(config)];
+let index=0;
+function call(path,data={},token='') {
+  return instances[index++%2](path,data,token);
+}
+async function connect(w) {
+  const {message}=await call('nonce',{address:w.address});
+  const auth={message,signature:await w.signMessage(message)};
+  const {token}=await call('login',auth);
+  await assert.rejects(call('login',auth));
+  return (path,data)=>call(path,data,token);
+}
+async function run(){
+  const a=await connect(admin), h=await connect(holder), v=await connect(verifier);
+  const sample={wallet:holder.address,age:25,stateCode:12,student:1,employed:0,income:249999,days:30};
+  await assert.rejects(h('issue',sample));
+  await assert.rejects(a('issue',{...sample,age:256}));
+  const card=await a('issue',sample);
+  const renewed=await a('renew',{...card,days:60});
+  const {id}=await v('request',{policy:5});
+  assert.match((await v('qr',{id})).url,/^data:image\/png/);
+  await assert.rejects(h('input',{...card,id}));
+  await assert.rejects(v('input',{...renewed,id}));
+  const {requester,...input}=await h('input',{...renewed,id});
+  assert.equal(requester,verifier.address);
+  const prove=values=>groth16.fullProve(values,'release/credential.wasm','release/credential.zkey');
+  const result=await prove(input);
+  assert.equal((await h('present',{id,...result})).eligible,true);
+  await assert.rejects(h('verify',{id}));
+  const results=await Promise.allSettled([v('verify',{id}),v('verify',{id})]);
+  assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
+  assert.equal(results.find(x=>x.status==='fulfilled').value.eligible,1);
+  await assert.rejects(v('verify',{id}));
+  assert.equal((await v('status')).history.length,1);
+  const next=await v('request',{policy:4});
+  const {requester:unused,...other}=await h('input',{...renewed,...next});
+  assert.equal((await h('present',{...next,...await prove(other)})).eligible,false);
+  await a('revoke',renewed);
+  await assert.rejects(v('verify',next),/revoked/);
+  console.log('Wallet login, roles, QR, renewal, eligibility, replay and revocation passed');
+}
+
+let status=0;
+try {await run(); console.log('Two service instances and concurrent collection passed');}
+catch(e){console.error(e);status=1;}
+finally {await pg.close();}
+process.exit(status);

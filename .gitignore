@@ -10,3 +10,5 @@ contracts/Verifier.sol
 *.log
 /github-ready/
 /.verity/
+/.vercel/
+/public/

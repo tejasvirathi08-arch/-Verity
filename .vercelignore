@@ -1,0 +1,10 @@
+.env*
+.verity/
+out/
+cache/
+artifacts/
+*.log
+test/
+node_modules/
+public/
+.vercel/

@@ -4,6 +4,10 @@ Verity lets an issuer sign fictional claims, a holder prove one eligibility rule
 
 **Research demo. Use fictional data and test wallets only.** No external institution validates a claim. The operator can access the signed claims. A successful proof establishes the selected rule about those signed values.
 
+## Cloud deployment
+
+See [Vercel and Supabase setup](DEPLOY.md) for the hosted version. The following instructions cover local SQLite mode.
+
 ## Start on your computer
 
 Use Node.js 24 with npm. Run these commands from a clean checkout of this branch. The first build needs network access for dependencies and the Solidity compiler.
@@ -28,7 +32,7 @@ On Windows you can use `npm.cmd` if PowerShell blocks npm scripts. The first bui
 5. Return to **Verifier** with the requesting wallet. Use the same code or scan the holder's response and select **Verify once**. The API verifies the proof when submitted, checks the credential again at collection and consumes the request. The QR encodes the request ID, so scanning requires a running service. A valid proof can report an ineligible result.
 6. For a negative example, request employment status for the default unemployed student. To try revocation, revoke a credential between presentation and collection.
 
-A challenge lasts ten minutes, a login nonce lasts two minutes and a session lasts an hour. Sessions, challenges and uncollected proofs disappear on restart. Recent verification counts and the last ten results refresh every 20 seconds while the page is visible.
+A challenge lasts ten minutes, a login nonce lasts two minutes and a session lasts an hour. Sessions, challenges and uncollected proofs persist until expiration. Expired rows are removed on the next login challenge. Recent verification counts and the last ten results refresh every 20 seconds while the page is visible.
 
 ## Rules
 
@@ -71,6 +75,6 @@ For an externally coordinated setup, run `npm run build:circuit`, set `VERITY_PT
 
 ## Hosting boundary
 
-The server listens on loopback. For a supervised private demo behind a TLS reverse proxy, set `PUBLIC_ORIGIN` to the exact HTTPS origin without a trailing slash, `ISSUER_WALLET` to the authorized public wallet address, `PORT` to the local upstream port and `VERITY_DATA` to private persistent storage. Forward requests to that port with the original Origin header. Use a single instance because sessions and pending requests are in memory. A static host alone cannot run this service.
+The server listens on loopback. For a supervised private demo behind a TLS reverse proxy, set `PUBLIC_ORIGIN` to the exact HTTPS origin without a trailing slash, `ISSUER_WALLET` to the authorized public wallet address, `PORT` to the local upstream port and `VERITY_DATA` to private persistent storage. Forward requests to that port with the original Origin header. Run a single local process with its SQLite database. A static host alone cannot run this service.
 
 Before public operation, arrange independent reviews of the circuit, application and setup, migrate to managed key custody, add abuse controls and rate limits, define credential retention and recovery policies, and establish an issuer verification process. The repository contains no live deployment or production credentials.
