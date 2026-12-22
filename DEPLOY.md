@@ -8,7 +8,9 @@ With no POSTGRES_URL configured, the production site offers an independent in-br
 
 Create a project or choose an existing one for this demo. Run [the migration](supabase/migrations/202612220001_verity.sql) in its SQL editor as the database owner. This creates the verity schema with three tables, enables row-level security and removes public access. Leave that schema out of the exposed Data API schemas.
 
-In Connect, copy the [transaction pooler URI](https://supabase.com/docs/guides/database/connecting-to-postgres) on port 6543. Use the owner connection for this isolated demo. The backend needs table owner access because no browser policies are granted. Replace the password placeholder with the URL-encoded database password. Keep the complete URI secret. The driver verifies TLS and disables prepared statements and pipelining.
+Run [the runtime role migration](supabase/migrations/202612220002_runtime.sql) next. For a new installation set a unique password for verity_runtime with the interactive psql command `\password verity_runtime`. Existing installations keep their password.
+
+In Connect, copy the [transaction pooler URI](https://supabase.com/docs/guides/database/connecting-to-postgres) on port 6543. Replace the postgres username prefix with verity_runtime, preserving the project reference after the dot. Use this restricted account for the application. Replace the password placeholder with the URL-encoded runtime role password. Keep the complete URI secret. The driver verifies TLS and disables prepared statements and pipelining.
 
 ## 2. Configure Vercel
 
@@ -22,7 +24,8 @@ Set these [Vercel environment variables](https://vercel.com/docs/environment-var
 | --- | --- |
 | POSTGRES_URL | Supabase transaction pooler URI |
 | PUBLIC_ORIGIN | Exact HTTPS site origin, for example https://my-verity.vercel.app with no trailing slash |
-| ISSUER_WALLET | Public Ethereum address of the authorized issuer, beginning with 0x |
+| ISSUER_WALLET | Public issuer address beginning with 0x for authorized issuance only |
+| VERITY_SAMPLE_MODE | Set to true for public samples with ISSUER_WALLET unset |
 | VERITY_ISSUER_KEY | First 64-character hex value from the generated file |
 | VERITY_STORAGE_KEY | Second 64-character hex value from the generated file |
 

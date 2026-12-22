@@ -23,13 +23,14 @@
     "build:web": "node scripts/build-web.js",
     "release:web": "node scripts/release.js",
     "test:postgres": "node scripts/postgres.test.js",
-    "secrets:web": "node scripts/cloud-secrets.js"
+    "secrets:web": "node scripts/cloud-secrets.js",
+    "test:live": "node scripts/live.test.js",
+    "test:ui": "node scripts/ui-check.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
     "circom": "^0.5.33",
-    "circom2": "^0.2.23",
     "circomlib": "^0.5.5",
     "ejs": "^3.1.10",
     "hardhat": "^2.22.13",

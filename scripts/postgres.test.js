@@ -14,6 +14,11 @@ const driver=client=>({
   begin:fn=>client.transaction(tx=>fn(driver(tx)))
 });
 await pg.exec(readFileSync('supabase/migrations/202612220001_verity.sql','utf8'));
+const runtime=readFileSync('supabase/migrations/202612220002_runtime.sql','utf8');
+await pg.exec(runtime);
+await pg.exec(runtime);
+await pg.exec('SET ROLE verity_runtime');
+assert.equal((await pg.query("SELECT has_table_privilege(current_user,'verity.cards','DELETE') AS allowed")).rows[0].allowed,false);
 const config={db:adapter(driver(pg)),issuerKey:randomBytes(32),storage:randomBytes(32),
   origin:'https://demo.example',admin:admin.address,code:null,
   key:JSON.parse(readFileSync('release/verification_key.json'))};

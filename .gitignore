@@ -1,17 +1,21 @@
+# Dependencies and generated builds
 node_modules/
 out/
 artifacts/
 cache/
 coverage/
 contracts/Verifier.sol
+/public/
+
+# Local configuration, credentials and data
 .env
 .env.*
 !.env.example
-*.log
-/github-ready/
 /.verity/
 /.vercel/
-/public/
-
-
 /supabase/.temp/
+/supabase/.branches/
+*.dpapi
+*.log
+.DS_Store
+Thumbs.db

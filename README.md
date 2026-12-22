@@ -4,6 +4,10 @@ Verity lets an issuer sign fictional claims, a holder prove one eligibility rule
 
 **Research demo. Use fictional data and test wallets only.** No external institution validates a claim. The operator can access the signed claims. A successful proof establishes the selected rule about those signed values.
 
+## Try the live demo
+
+Open [Verity](https://verity-credential-studio.vercel.app), select **Try the demo**, pick a requirement and select **Generate & verify**. The public site uses fictional samples. **My wallet** and **Verify** support the separate QR workflow.
+
 ## Cloud deployment
 
 See [Vercel and Supabase setup](DEPLOY.md) for the hosted version. The following instructions cover local SQLite mode.
@@ -25,11 +29,11 @@ On Windows you can use `npm.cmd` if PowerShell blocks npm scripts. The first bui
 
 ## Try the whole flow
 
-1. Choose **Try a temporary demo wallet**, or connect MetaMask and sign the login message. A temporary wallet lives in this tab until reload. It cannot deploy contracts or recover earlier credentials.
+1. Choose **Try the demo**, or connect MetaMask and sign the login message. A temporary wallet lives in this tab until reload. It cannot deploy contracts or recover earlier credentials.
 2. Open **Issuer**, unlock with the terminal code, choose **Use my address** and issue the sample. The registry supports revoking and renewing for 30 days. Renewal reuses the claims and replaces the serial. Issue a fresh credential for changed facts.
-3. Open **Verifier**, choose **Scholarship** and create a request. In one tab, the holder form receives the code automatically. With separate wallets, share the QR image or copy its digits to the holder using the same server.
-4. Under **Holder**, refresh the credentials, select the active one, enter the request code or scan a QR photo, and review the requesting wallet and rule. Generate and share the proof.
-5. Return to **Verifier** with the requesting wallet. Use the same code or scan the holder's response and select **Verify once**. The API verifies the proof when submitted, checks the credential again at collection and consumes the request. The QR encodes the request ID, so scanning requires a running service. A valid proof can report an ineligible result.
+3. Open **Verify**, choose **Scholarship** and create a request. In one tab, the holder form receives the code automatically. With separate wallets, share the QR image or copy its digits to the holder using the same server.
+4. Under **My wallet**, refresh the credentials, select the active one, enter the request code or scan a QR photo, and review the requesting wallet and rule. Generate and share the proof.
+5. Return to **Verify** with the requesting wallet. Use the same code or scan the holder's response and select **Verify proof**. The API verifies the proof when submitted, checks the credential again at collection and consumes the request. The QR encodes the request ID, so scanning requires a running service. A valid proof can report an ineligible result.
 6. For a negative example, request employment status for the default unemployed student. To try revocation, revoke a credential between presentation and collection.
 
 A challenge lasts ten minutes, a login nonce lasts two minutes and a session lasts an hour. Sessions, challenges and uncollected proofs persist until expiration. Expired rows are removed on the next login challenge. Recent verification counts and the last ten results refresh every 20 seconds while the page is visible.
@@ -59,7 +63,7 @@ These illustrative rules are fixed in `circuits/credential.circom`. State 12 has
 
 For a local chain run `npm run chain` in another terminal. Add the local network at `http://127.0.0.1:8545` with chain ID 31337 to a test wallet. Use only local test funds. You can also run `npm run deploy:verifier` and paste its address into the dashboard.
 
-To deploy from the browser, connect MetaMask on Hardhat or Sepolia (11155111), open **Verifier** and choose **Deploy verifier**. Inspect the wallet prompt before approving. The page displays the deployment transaction hash and address. Sepolia needs test ETH. No private key belongs in this project.
+To deploy from the browser, connect MetaMask on Hardhat or Sepolia (11155111), open **Verify** and choose **Deploy verifier**. Inspect the wallet prompt before approving. The page displays the deployment transaction hash and address. Sepolia needs test ETH. No private key belongs in this project.
 
 After collecting a result, use **Check last proof on chain**. This read-only call compares deployed bytecode to the current artifact and sends the proof and its public signals to your RPC provider. It creates no transaction. Switching chains may require reloading and signing in again.
 
@@ -72,6 +76,10 @@ For an externally coordinated setup, run `npm run build:circuit`, set `VERITY_PT
 - `npm test` checks the Solidity verifier, 16 policy examples and an isolated three-wallet API flow including authorization, renewal, replay and revocation.
 - `npm run test:browser` uses installed Chrome through Playwright Core. It exercises issuance, QR image scanning, proof presentation, verification, theme and mobile layout.
 - GitHub Actions builds from source and runs both suites on pushes and pull requests.
+
+### Public site checks
+
+Run `npm run test:ui` to check the guided demo and mobile layouts. Run `npm run test:live` to check the QR workflow. Both commands use Chrome and create fictional records on the public demo. For isolated testing use `npm run test:browser` and `npm run test:postgres`.
 
 ## Hosting boundary
 
