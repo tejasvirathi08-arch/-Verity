@@ -1,149 +1,253 @@
-const statusEl = document.getElementById('status');
-const resultEl = document.getElementById('result');
-const proveBtn = document.getElementById('proveBtn');
-const walletBtn = document.getElementById('walletBtn');
-const walletAddrEl = document.getElementById('walletAddr');
-const eligibilityValueEl = document.getElementById('eligibilityValue');
-const walletSelector = document.getElementById('walletSelector');
-const proofHistoryEl = document.getElementById('proofHistory');
-let signedCredential;
-
-const setStatus = (state, message) => {
-  statusEl.className = `status ${state}`;
-  statusEl.textContent = message;
-};
-
-const printResult = (value) => {
-  resultEl.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-};
-
-const appendHistory = (entry) => {
-  const item = document.createElement('li');
-  item.textContent = entry;
-  proofHistoryEl.prepend(item);
-  while (proofHistoryEl.children.length > 5) {
-    proofHistoryEl.removeChild(proofHistoryEl.lastChild);
-  }
-};
-
-async function loadJson(path) {
-  const response = await fetch(path);
-  if (!response.ok) {
-    throw new Error(`Failed to load ${path}: ${response.status}`);
-  }
-  return response.json();
+const $ = id => document.getElementById(id);
+const all = selector => document.querySelectorAll(selector);
+const policies = [
+  ['Age 18 or above','आयु 18 या अधिक'],
+  ['Annual income below ₹250,000','वार्षिक आय ₹250,000 से कम'],
+  ['Residence in state 12','राज्य 12 में निवास'],
+  ['Student status','विद्यार्थी स्थिति'],
+  ['Employment status','रोज़गार स्थिति'],
+  ['Scholarship','छात्रवृत्ति']
+];
+let hindi = localStorage.lang === 'hi';
+let token, profile, provider, pending, receipt, running=false;
+const tr=(en,hi)=>hindi?hi:en;
+const policyName=n=>policies[n][Number(hindi)];
+const verdict=ok=>ok?tr('Eligible','पात्र'):tr('Not eligible','अपात्र');
+const date=n=>new Date(1000*n).toLocaleString(hindi?'hi-IN':'en-IN');
+function notify(text,error=false) {
+  $('notice').className=error?'error':'';
+  $('notice').textContent=text;
 }
-
-async function loadBinary(path) {
-  const response = await fetch(path);
-  if (!response.ok) {
-    throw new Error(`Failed to load ${path}: ${response.status}`);
-  }
-  return new Uint8Array(await response.arrayBuffer());
-}
-
-async function populateDefaults() {
-  signedCredential = await loadJson('../out/input.json');
-  document.getElementById('age').value = signedCredential.age;
-  document.getElementById('stateCode').value = signedCredential.stateCode;
-  document.getElementById('income').value = signedCredential.income;
-  document.getElementById('nonce').value = signedCredential.nonce;
-}
-
-async function generateProof() {
-  proveBtn.disabled = true;
-  eligibilityValueEl.textContent = "Not verified";
-  try {
-    if (!signedCredential) {
-      throw new Error('The sample signed credential has not loaded. Check that the proof files are available.');
+function task(fn) {
+  return async event=>{
+    event?.preventDefault();
+    if(running) return;
+    running=true;
+    document.body.classList.add('busy');
+    all('button').forEach(b=>b.disabled=true);
+    try {await fn(event);}
+    catch(e){notify(e.shortMessage || e.message,true);}
+    finally {
+      running=false;
+      document.body.classList.remove('busy');
+      all('button').forEach(b=>b.disabled=false);
     }
-
-    const claims = {
-      age: document.getElementById('age').valueAsNumber,
-      stateCode: document.getElementById('stateCode').valueAsNumber,
-      income: document.getElementById('income').valueAsNumber,
-      nonce: document.getElementById('nonce').valueAsNumber,
-    };
-
-    for (const [name, value] of Object.entries(claims)) {
-      if (!Number.isSafeInteger(value) || value < 0) {
-        throw new Error(`${name} must be a non-negative safe integer.`);
+  };
+}
+async function api(path,data={}) {
+  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',
+    Authorization:'Bearer '+(token||'')},body:JSON.stringify(data)});
+  const reply=await r.json();
+  if(!r.ok) throw Error(reply.error);
+  return reply;
+}
+function add(parent,tag,text,cls='') {
+  const el=document.createElement(tag);
+  el.textContent=text;
+  el.className=cls;
+  parent.append(el);
+  return el;
+}
+function tab(id) {
+  all('section.grid').forEach(s=>s.hidden=s.id!==id);
+  all('[data-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.tab===id));
+}
+all('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+tab('holder');
+function rule(){
+  $('rule').textContent=$('policy').value==='5'?tr(
+    'Ages 18–25, annual income below ₹250,000, state 12 and student status.',
+    'आयु 18–25, वार्षिक आय ₹250,000 से कम, राज्य 12 और विद्यार्थी होना आवश्यक।'):policyName($('policy').value);
+}
+function language(){
+  document.documentElement.lang=hindi?'hi':'en';
+  localStorage.lang=document.documentElement.lang;
+  all('[data-hi]').forEach(el=>{
+    el.dataset.en??=el.textContent;
+    el.textContent=tr(el.dataset.en,el.dataset.hi);
+  });
+  $('lang').textContent=tr('हिन्दी','English');
+  const n=$('policy').value||'5';
+  $('policy').replaceChildren(...policies.map((_,i)=>new Option(policyName(i),i)));
+  $('policy').value=n;
+  rule();
+  render();
+}
+$('theme').onclick=()=>localStorage.theme=document.documentElement.classList.toggle('dark')?'dark':'light';
+document.documentElement.classList.toggle('dark',localStorage.theme==='dark');
+$('lang').onclick=()=>{hindi=!hindi;language();};
+$('policy').onchange=rule;
+function render(){
+  const mine=profile?.cards.filter(c=>c.wallet===profile.wallet)||[];
+  const active=mine.filter(c=>!c.revoked && c.expiry>Date.now()/1000);
+  const selected=$('serial').value;
+  $('serial').replaceChildren(...active.map(c=>new Option('#'+c.serial.slice(-10),c.serial)));
+  if(active.some(c=>c.serial===selected)) $('serial').value=selected;
+  $('issue').hidden=!profile?.issuer;
+  $('unlockBox').hidden=!!profile?.issuer;
+  if(profile) {
+    $('connect').textContent=tr('Disconnect','डिस्कनेक्ट');
+    $('identity').textContent=profile.wallet;
+  }
+  for(const [id,rows] of [['cards',mine],['registry',profile?.issuer?profile.cards:[]]]){
+    const box=$(id);
+    box.replaceChildren();
+    if(!rows.length) add(box,'p',tr('No credentials yet.','अभी कोई प्रमाणपत्र नहीं।'));
+    for(const c of rows){
+      const row=add(box,'div','','row');
+      add(row,'strong','#'+c.serial.slice(-10));
+      add(row,'span',c.revoked?tr('Revoked','रद्द'):c.expiry<=Date.now()/1000?tr('Expired','समाप्त'):tr('Active','सक्रिय'));
+      if(id==='registry') add(row,'p',c.wallet);
+      add(row,'p',tr('Expires ','समाप्ति ')+date(c.expiry));
+      if(id==='registry'&&!c.revoked){
+        for(const action of ['renew','revoke']){
+          const label=action==='renew'?tr('Renew 30 days','30 दिन नवीनीकरण'):tr('Revoke','रद्द करें');
+          add(row,'button',label,'soft').onclick=task(async()=>{
+            if(!confirm(label+' #'+c.serial.slice(-10)+'?')) return;
+            await api(action,{serial:c.serial,days:30});
+            await refresh();
+            notify(tr('Registry updated','रजिस्ट्री अपडेट हुई'));
+          });
+        }
       }
     }
-    if (claims.age > 255) {
-      throw new Error('Age must be between 0 and 255 for this circuit.');
-    }
-
-    if (Object.entries(claims).some(([key, value]) => value !== Number(signedCredential[key]))) {
-      throw new Error('These values differ from the signed sample. Reload to restore the original values.');
-    }
-    setStatus('loading', 'Generating proof...');
-    printResult('Loading circuit and proving key...');
-    const input = {
-      issuerPubKeyX: signedCredential.issuerPubKeyX,
-      issuerPubKeyY: signedCredential.issuerPubKeyY,
-      R8x: signedCredential.R8x,
-      R8y: signedCredential.R8y,
-      S: signedCredential.S,
-      ...claims,
-    };
-
-    const [vKey, wasm, zkey] = await Promise.all([
-      loadJson('../out/verification_key.json'),
-      loadBinary('../out/credential_js/credential.wasm'),
-      loadBinary('../out/credential.zkey'),
-    ]);
-
-    const { proof, publicSignals } = await window.snarkjs.groth16.fullProve(input, wasm, zkey);
-    const isValid = await window.snarkjs.groth16.verify(vKey, publicSignals, proof);
-
-    const eligibility = !isValid
-      ? 'Invalid credential'
-      : Number(publicSignals[0]) === 1
-        ? 'Eligible'
-        : 'Not eligible';
-    eligibilityValueEl.textContent = eligibility;
-
-    appendHistory(`Proof at ${new Date().toLocaleTimeString()} — ${eligibility}`);
-
-    printResult({
-      message: isValid ? 'Proof verified' : 'Proof verification failed',
-      isValid,
-      eligibility,
-      publicSignals,
-      proof,
-    });
-
-    setStatus(isValid ? 'success' : 'error', isValid ? 'Verified' : 'Invalid proof');
-  } catch (error) {
-    console.error(error);
-    eligibilityValueEl.textContent = 'Not verified';
-    printResult({
-      error: error.message,
-      note: 'Use the original signed sample and run npm run full-demo before serving the page.',
-    });
-    setStatus('error', 'Failed');
-  } finally {
-    proveBtn.disabled = false;
+  }
+  const history=profile?.history||[];
+  $('stats').textContent=history.length+tr(' recent checks · ',' हाल की जाँच · ')+history.filter(r=>r.eligible).length+tr(' eligible',' पात्र');
+  $('history').replaceChildren();
+  for(const item of history){
+    const row=add($('history'),'div','','row');
+    add(row,'strong',policyName(item.policy));
+    add(row,'span',verdict(item.eligible));
+    add(row,'p',date(item.stamp));
   }
 }
-
-walletBtn.addEventListener('click', () => {
-  const next = walletSelector.value;
-  walletAddrEl.textContent = next;
-  setStatus('idle', 'Demo wallet selected');
-  printResult({ demoWalletSelected: next });
-  appendHistory(`Demo wallet selected: ${next}`);
+language();
+async function refresh(){profile=await api('status');render();}
+all('.refresh').forEach(b=>b.onclick=task(refresh));
+setInterval(()=>{if(token&&!running&&!document.hidden) refresh().catch(e=>notify(e.message,true));},20000);
+async function connect(demo){
+  if(token){
+    try{await api('logout');}finally{location.reload();}
+    return;
+  }
+  if(!demo && !window.ethereum) throw Error('Install MetaMask or use the temporary demo wallet');
+  if(!demo) provider=new ethers.BrowserProvider(window.ethereum);
+  const signer=demo?ethers.Wallet.createRandom():await provider.getSigner();
+  const address=await signer.getAddress();
+  const {message}=await api('nonce',{address});
+  const signature=await signer.signMessage(message);
+  token=(await api('login',{message,signature})).token;
+  if(!demo) window.ethereum.on('accountsChanged',()=>location.reload());
+  await refresh();
+  notify(demo?tr('Temporary wallet. Reloading loses access. Use the issuer tab to create a sample.','अस्थायी वॉलेट। रीफ़्रेश करने पर पहुँच समाप्त होगी।'):tr('Wallet connected','वॉलेट जुड़ गया'));
+}
+$('connect').onclick=task(()=>connect(false));
+$('demo').onclick=task(()=>connect(true));
+$('unlock').onclick=task(async()=>{
+  await api('unlock',{code:$('code').value.trim()});
+  $('code').value='';
+  await refresh();
+  notify(tr('Issuer tools unlocked','जारीकर्ता उपकरण उपलब्ध हैं'));
 });
-
-walletSelector.addEventListener('change', (event) => {
-  walletAddrEl.textContent = event.target.value;
+$('mine').onclick=()=>{$('recipient').value=profile.wallet;};
+$('issue').onsubmit=task(async()=>{
+  const values={wallet:$('recipient').value.trim(),student:+$('student').checked,employed:+$('employed').checked};
+  for(const name of ['age','income','stateCode','days']) values[name]=$(name).valueAsNumber;
+  await api('issue',values);
+  await refresh();
+  notify(tr('Credential issued. Create a request under Verifier.','प्रमाणपत्र जारी हुआ। सत्यापनकर्ता में अनुरोध बनाएँ।'));
 });
-
-proveBtn.addEventListener('click', generateProof);
-window.addEventListener('DOMContentLoaded', () => {
-  populateDefaults().catch((error) => {
-    printResult({ error: error.message });
-    setStatus('error', 'Input missing');
+async function qr(box,id){
+  box.replaceChildren();
+  const img=add(box,'img','');
+  img.alt='Verity QR';
+  img.src=(await api('qr',{id})).url;
+  add(box,'code',id);
+  add(box,'button',tr('Copy code','कोड कॉपी करें'),'soft').onclick=task(async()=>{
+    await navigator.clipboard.writeText(id);
+    notify(tr('Copied','कॉपी हुआ'));
   });
+}
+function resetReview(){
+  pending=null;
+  $('reviewBox').hidden=true;
+  $('shared').replaceChildren();
+}
+$('serial').onchange=resetReview;
+$('requestId').oninput=resetReview;
+$('request').onclick=task(async()=>{
+  const {id}=await api('request',{policy:Number($('policy').value)});
+  resetReview();
+  $('collect').value=$('requestId').value=id;
+  $('result').textContent='';
+  await qr($('invite'),id);
+  notify(tr('Share this code or open Holder in this tab.','कोड साझा करें या धारक टैब खोलें।'));
+});
+all('[data-target]').forEach(input=>input.onchange=task(async()=>{
+  const image=await createImageBitmap(input.files[0]);
+  const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+  const scale=Math.min(1,1500/Math.max(image.width,image.height));
+  canvas.width=image.width*scale;
+  canvas.height=image.height*scale;
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  image.close();
+  const result=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
+  if(!result||!/^\d{1,39}$/.test(result.data)) throw Error('No Verity code found');
+  if(input.dataset.target==='requestId') resetReview();
+  $(input.dataset.target).value=result.data;
+  input.value='';
+  notify(tr('Code scanned','कोड स्कैन हुआ'));
+}));
+$('review').onclick=task(async()=>{
+  resetReview();
+  const {requester,...input}=await api('input',{serial:$('serial').value,id:$('requestId').value.trim()});
+  pending=input;
+  $('details').textContent=policyName(input.policy)+' · '+requester;
+  $('reviewBox').hidden=false;
+  notify(tr('Review the requirement and requesting wallet.','शर्त और अनुरोधकर्ता का पता जाँचें।'));
+});
+$('present').onclick=task(async()=>{
+  const input=pending;
+  if(!input) throw Error('Review the request first');
+  notify(tr('Generating proof in this browser…','इस ब्राउज़र में प्रमाण बन रहा है…'));
+  const proof=await snarkjs.groth16.fullProve(input,'/credential.wasm','/credential.zkey');
+  const {eligible}=await api('present',{id:input.challenge,...proof});
+  resetReview();
+  notify(verdict(eligible)+tr(' · Proof submitted',' · प्रमाण भेजा गया'));
+  await qr($('shared'),input.challenge);
+});
+$('verify').onclick=task(async()=>{
+  receipt=null;
+  $('result').textContent='';
+  receipt=await api('verify',{id:$('collect').value.trim()});
+  $('result').textContent=policyName(receipt.policy)+' · '+verdict(receipt.eligible);
+  $('invite').replaceChildren();
+  await refresh();
+  notify(tr('Proof verified. Request consumed.','प्रमाण सत्यापित। अनुरोध उपयोग हो गया।'));
+});
+async function network(){
+  if(!token||!provider) throw Error('Connect MetaMask to use this feature');
+  const {chainId}=await provider.getNetwork();
+  if(![31337n,11155111n].includes(chainId)) throw Error('Choose Hardhat or Sepolia');
+  const artifact=await (await fetch('/contract.json')).json();
+  return {artifact,signer:await provider.getSigner()};
+}
+$('deploy').onclick=task(async()=>{
+  const {artifact,signer}=await network();
+  const deployed=await new ethers.ContractFactory(artifact.abi,artifact.bytecode,signer).deploy();
+  $('tx').textContent=deployed.deploymentTransaction().hash;
+  notify('Waiting for deployment…');
+  await deployed.waitForDeployment();
+  $('contract').value=await deployed.getAddress();
+  notify('Verifier deployed');
+});
+$('chain').onclick=task(async()=>{
+  if(!receipt) throw Error('Collect a proof first');
+  const {artifact,signer}=await network();
+  const addr=ethers.getAddress($('contract').value.trim());
+  if(await provider.getCode(addr)!==artifact.deployedBytecode) throw Error('Contract differs from this build');
+  const data=await snarkjs.groth16.exportSolidityCallData(receipt.proof,receipt.signals);
+  const valid=await new ethers.Contract(addr,artifact.abi,signer).verifyProof(...JSON.parse('['+data+']'));
+  notify(valid?'EVM proof valid · '+verdict(receipt.eligible):'EVM proof invalid',!valid);
 });

@@ -9,3 +9,4 @@ contracts/Verifier.sol
 !.env.example
 *.log
 /github-ready/
+/.verity/
