@@ -15,11 +15,16 @@ try{
   await p.setViewportSize({width,height:940});
   await p.waitForTimeout(250);
   await p.screenshot({path:'out/'+name+'.jpg',fullPage:true});
-  console.log(name,await p.evaluate(()=>document.documentElement.scrollWidth));
+  if(name==='home'||name==='phone'){
+   assert.deepEqual(await p.locator('button:visible').allTextContents(),['Log in','Create account']);
+   await p.mouse.wheel(0,800);
+   await p.waitForTimeout(100);
+   assert(await p.evaluate(()=>scrollY===0&&document.documentElement.scrollHeight===innerHeight));
+  }
  }
  await shot('home',1360);await shot('phone',390);
  if(!process.argv.includes('before')){
-  await p.click('#demo');await p.waitForSelector('#runDemo');
+  await p.click('#signIn');await p.click('#demo');await p.waitForSelector('#runDemo');
   await shot('start',390);
   await p.click('#runDemo');
   await p.waitForSelector('#seeHistory',{timeout:90000});

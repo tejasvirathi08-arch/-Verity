@@ -3,7 +3,7 @@
 :root.dark{--bg:#10101c;--paper:#1b1b30;--ink:#f5f4ff;--sub:#c0bfd6;--brand:#afa6ff;--tint:#2d294e;--edge:#383753;--shine:#302959;--good:#77dcc0;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
 main,header{width:min(1140px,91%);margin:auto}
-header,.logo,.tools,.actions,nav,.cardtop,.person,.badge,.row,.stepIcon,button,small,.scan{display:flex;align-items:center;gap:12px}
+header,.logo,.tools,nav,.row,button,small,.scan{display:flex;align-items:center;gap:12px}
 header,.row,.stepIcon{justify-content:space-between}
 header{padding:23px 0;margin-bottom:24px}
 .logo{font-size:28px;font-weight:750;letter-spacing:-1.4px;gap:9px}
@@ -22,30 +22,12 @@ h1{font-size:clamp(38px,4.4vw,60px);letter-spacing:-.059em;line-height:1.09;marg
 em{font-style:normal;color:var(--brand)}
 p,footer{color:var(--sub);font-size:15px}
 .intro p{max-width:470px;font-size:18px}
-.actions{margin:30px 0 12px;flex-wrap:wrap}
-.actions button,.actions a{min-height:52px;padding:14px 22px;font-size:16px}
-.actions button{box-shadow:0 6px 16px #392ace25}
-.actions a{background:var(--paper);border-color:var(--edge);color:var(--ink)}
 .intro .hint{font-size:13px}
 .art{position:relative;display:grid;place-items:center;isolation:isolate;aspect-ratio:1.25}
 .orbit{position:absolute;width:115%;aspect-ratio:1;border-radius:50%;border:1px solid #8979e73f;z-index:-1;box-shadow:0 0 0 40px #8174f008,0 0 0 85px #8174f006}
 .inner{width:91%;border-style:dashed}
 .orbit:before,.orbit:after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:#9a90ff;top:26%;left:5%}
 .orbit:after{top:72%;left:93%;background:#6859eb}
-.plastic{width:81%;aspect-ratio:1.63;position:relative;overflow:hidden;transform:rotate(-9deg);border-radius:6% / 10%;background:radial-gradient(ellipse at 90% 0,#a8a4ff,transparent 58%),linear-gradient(120deg,#312487,#6350ec 65%,#897aff);box-shadow:0 24px 38px -14px #35238f66,inset 0 1px 1px #ffffff99;color:white;padding:5%;display:grid;align-content:space-between;container-type:inline-size}
-.wave{width:100%;height:100%;position:absolute;inset:0;opacity:.24;z-index:-1}
-.cardtop{font-size:7cqw;font-weight:650;gap:2cqw}
-.cardtop svg{width:7cqw;height:7cqw}
-.cardtop i{margin-left:auto;font:600 3.7cqw monospace;letter-spacing:.12em}
-.person{font-size:6cqw;font-weight:600;gap:4cqw}
-.person svg{background:#ffffff30;padding:2cqw;border-radius:50%;width:15cqw;height:15cqw}
-.dots{opacity:.8;font-size:4cqw;letter-spacing:.14em}
-.cardfoot{text-align:right;font:550 3.5cqw monospace;letter-spacing:.14em}
-.badge{position:absolute;z-index:2;color:#242437;background:#fffe;padding:13px 18px;border-radius:16px;box-shadow:0 9px 30px #39327822;border:1px solid #fff;font-size:14px;font-weight:650;gap:9px}
-.top{right:1%;top:0}.bottom{bottom:6%;left:2%}
-.badge svg,.stepIcon svg{padding:7px;border-radius:10px;width:34px;height:34px;color:#5a49d9;background:#eceaff}
-.bottom svg,.steps>div:last-child svg{color:#008260;background:#d8f8ed}
-#how{margin:44px 0}
 h2{font-size:27px;line-height:1.25;letter-spacing:-.038em;margin:7px 0 20px}
 h3{font-size:19px;letter-spacing:-.025em;margin:15px 0 5px}
 .steps,.grid,.pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
@@ -84,19 +66,19 @@ footer{border-top:1px solid var(--edge);text-align:center;padding:24px 0;font-si
 @keyframes spin{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
 @media(max-width:930px){
-.hero{padding:42px 4%}.badge{padding:9px;font-size:12px}.steps>div,article{padding:20px}.intro p{font-size:16px}.actions button,.actions a{padding:12px;font-size:14px}
+.hero{padding:42px 4%}.badge{padding:9px;font-size:12px}.steps>div,article{padding:20px}.intro p{font-size:16px}
 }
 @media(max-width:760px){
 header{padding:16px 0;margin-bottom:8px}.tools{gap:3px}.logo{font-size:22px;gap:5px}.logo svg{width:29px;height:29px}
 button,.scan{font-size:14px;padding:10px 12px}.plain{padding:6px}#connect{font-size:13px;padding:10px}
 .hero,.steps,.grid{grid-template-columns:1fr;gap:14px}.hero{padding:32px 6% 18px;border-radius:23px;background:linear-gradient(var(--paper) 40%,var(--shine))}
-.intro{text-align:center}.intro p{margin:auto}.actions,small{justify-content:center}.actions{gap:8px;margin:22px 0 12px}
+.intro{text-align:center}.intro p{margin:auto}
 h1{font-size:clamp(29px,8.45vw,46px);margin:16px 0;line-height:1.15}
 .art{width:min(100%,380px);margin:auto;aspect-ratio:1.38}.orbit{width:90%}.inner{width:74%}.top{top:-2%}.bottom{bottom:2%}.badge{padding:7px 10px;border-radius:12px}.badge svg{width:27px;height:27px;padding:5px}
 #how{margin:28px 0}h2{font-size:23px}.grid article{margin-bottom:0}.grid small{justify-content:start}
 nav button{flex:1;padding:12px 2px;font-size:13px}#identity{margin:0 0 8px}.pair{gap:10px}.grid>div article+article{margin-top:14px}
 }
-@media(max-width:370px){header{flex-wrap:wrap}.actions button,.actions a{font-size:13px;padding:8px}.tools{gap:0}.plain{padding:4px}}
+@media(max-width:370px){header{flex-wrap:wrap}.tools{gap:0}.plain{padding:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:760px){
 #guide article:last-child{grid-row:1}
@@ -124,7 +106,26 @@ dialog h2{margin-bottom:8px}
 .methods button[aria-pressed=false]{background:none;color:var(--sub)}
 #authFeedback{margin-top:12px;color:var(--sub)}
 #authFeedback.error{color:var(--brand)}
-.actions .secondary{background:var(--paper);color:var(--ink);border-color:var(--edge);box-shadow:none}
-.actions:has(#register:not([hidden])) a{display:none}
 #googleAuth.unavailable{background:var(--bg);color:var(--sub)}
 @media(max-width:600px){header{flex-wrap:wrap;gap:6px}.tools{gap:2px}#signIn,#connect{font-size:13px;padding:7px}.logo{font-size:19px}.logo svg{width:24px;height:24px}dialog{padding:20px}}
+/* Keep the landing viewport independent of the scrollable workspace. */
+html:has(#landing:not([hidden])),body:has(#landing:not([hidden])){
+  overflow:hidden;overscroll-behavior:none;height:100%;margin:0;
+}
+body:has(#landing:not([hidden])) :is(header,footer,main>:not(#landing)){display:none}
+#landing{
+  position:fixed;inset:0;width:100%;height:100dvh;isolation:isolate;display:grid;
+  grid-template-columns:1fr;place-items:center;padding:16px;border:0;border-radius:0;
+}
+#landing .art{
+  position:absolute;inset:auto;right:0;width:min(63vw,88vh);aspect-ratio:1;
+  z-index:-1;pointer-events:none;
+}
+.entryActions{display:grid;gap:14px;width:min(100%,310px)}
+.entryActions button{width:100%;min-height:54px;font-size:17px;border-radius:14px}
+#signIn{box-shadow:0 7px 20px #4535b22b}
+#register{background:var(--paper);border-color:var(--edge);color:var(--ink);box-shadow:0 3px 12px #3331790a}
+#authDialog{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+#alternatives{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;border-top:1px solid var(--edge);padding-top:14px}
+@media(max-width:760px){#landing .art{width:119vw;right:-21vw;top:42%}}
+@media(max-height:180px){.entryActions{display:flex;width:min(100%,420px)}.entryActions button{min-height:36px;padding:6px}}

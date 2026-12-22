@@ -15,13 +15,12 @@
 <body><div id="working" aria-hidden="true"></div>
 <header><div class="logo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path stroke-width="4" d="M3 6l7 14L21 4"/><path d="M10 6l2 4" stroke-width="3"/></svg>Verity</div><div class="tools">
 <button id="lang" class="plain">हिन्दी</button><button id="theme" class="plain" aria-label="Toggle theme"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z"/></svg></button>
-<button id="signIn" class="plain" hidden data-hi="साइन इन">Sign in</button>
 <button id="connect" data-hi="वॉलेट जोड़ें">Connect wallet</button></div></header>
 <dialog id="authDialog" aria-labelledby="authTitle">
 <button type="button" id="closeAuth" aria-label="Close" class="plain">×</button>
 <small>Verity</small>
 <h2 id="authTitle">Sign in</h2>
-<p data-hi="अपना प्रमाणपत्र और इतिहास दोबारा देखें।">Keep your credentials and history across visits.</p>
+<div id="accountOptions"><p data-hi="अपना प्रमाणपत्र और इतिहास दोबारा देखें।">Keep your credentials and history across visits.</p>
 <button type="button" class="soft" id="googleAuth">Continue with Google</button>
 <div class="methods"><button id="emailMethod" type="button" data-hi="ईमेल">Email</button><button id="phoneMethod" type="button" data-hi="मोबाइल">Mobile number</button></div>
 <form id="authForm">
@@ -30,31 +29,19 @@
 <label id="otpField" hidden><span data-hi="एसएमएस कोड">SMS verification code</span><input id="accountOtp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" disabled required></label>
 <button id="authSubmit">Send sign-in link</button>
 </form>
-<p id="authFeedback" role="status"></p>
+</div><p id="authFeedback" role="status"></p>
 <button id="changeMode" class="plain" type="button">Create account</button>
+<div id="alternatives"><button id="walletLogin" class="soft" data-hi="वॉलेट जोड़ें">Connect wallet</button>
+<button id="demo" class="plain"><span data-hi="डेमो आज़माएँ">Try the demo</span></button></div>
 </dialog>
 <main>
-<div id="landing">
-<section class="hero"><div class="intro">
-<small><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2L3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></svg><span data-hi="निजी सत्यापन">Private verification</span></small>
-<h1><span data-hi="पात्रता साबित करें।">Prove eligibility.</span><br><em data-hi="जानकारी निजी रखें।">Keep details private.</em></h1>
-<p data-hi="छात्रवृत्ति की पात्रता जाँचें। सत्यापनकर्ता को आपकी सही उम्र या आय नहीं दिखेगी।">Show you qualify for a scholarship without revealing your exact age or income to the verifier.</p>
-<div class="actions"><button id="demo"><span data-hi="डेमो आज़माएँ">Try the demo</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button><button id="register" class="secondary" hidden data-hi="खाता बनाएँ">Create account</button><a href="#how" data-hi="यह कैसे काम करता है">How it works</a></div>
-<p class="hint" data-hi="नमूना डेटा · निजी वॉलेट की ज़रूरत नहीं">Sample data only · No wallet required</p>
+<section id="landing" class="hero" aria-label="Verity">
+<div class="art" aria-hidden="true"><div class="orbit"></div><div class="orbit inner"></div></div>
+<div class="entryActions">
+<button id="signIn" aria-haspopup="dialog" data-hi="लॉग इन">Log in</button>
+<button id="register" aria-haspopup="dialog" data-hi="खाता बनाएँ">Create account</button>
 </div>
-<div class="art" aria-hidden="true">
-<div class="orbit"></div><div class="orbit inner"></div>
-<div class="badge top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg> Private details</div>
-<div class="plastic">
-<svg class="wave" viewBox="0 0 400 250" fill="none" stroke="white" stroke-width=".8"><path d="M-50 280 Q160 120 265 164 T460 -50"/><path d="M-44 280 Q160 125 265 160 T460 -44"/><path d="M-38 280 Q160 130 265 156 T460 -38"/><path d="M-32 280 Q160 135 265 152 T460 -32"/><path d="M-26 280 Q160 140 265 148 T460 -26"/><path d="M-20 280 Q160 145 265 144 T460 -20"/><path d="M-14 280 Q160 150 265 140 T460 -14"/><path d="M-8 280 Q160 155 265 136 T460 -8"/><path d="M-2 280 Q160 160 265 132 T460 -2"/><path d="M4 280 Q160 165 265 128 T460 4"/><path d="M10 280 Q160 170 265 124 T460 10"/><path d="M16 280 Q160 175 265 120 T460 16"/><path d="M22 280 Q160 180 265 116 T460 22"/><path d="M28 280 Q160 185 265 112 T460 28"/><path d="M34 280 Q160 190 265 108 T460 34"/><path d="M40 280 Q160 195 265 104 T460 40"/><path d="M46 280 Q160 200 265 100 T460 46"/><path d="M52 280 Q160 205 265 96 T460 52"/><path d="M58 280 Q160 210 265 92 T460 58"/><path d="M64 280 Q160 215 265 88 T460 64"/><path d="M70 280 Q160 220 265 84 T460 70"/><path d="M76 280 Q160 225 265 80 T460 76"/><path d="M82 280 Q160 230 265 76 T460 82"/><path d="M88 280 Q160 235 265 72 T460 88"/><path d="M94 280 Q160 240 265 68 T460 94"/><path d="M100 280 Q160 245 265 64 T460 100"/><path d="M106 280 Q160 250 265 60 T460 106"/><path d="M112 280 Q160 255 265 56 T460 112"/><path d="M118 280 Q160 260 265 52 T460 118"/><path d="M124 280 Q160 265 265 48 T460 124"/><path d="M130 280 Q160 270 265 44 T460 130"/><path d="M136 280 Q160 275 265 40 T460 136"/></svg>
-<div class="cardtop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path stroke-width="4" d="M3 6l7 14L21 4"/><path d="M10 6l2 4" stroke-width="3"/></svg> Verity <i>DEMO</i></div>
-<div class="person"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle cx="12" cy="8" r="4" fill="currentColor" stroke="none"/><path d="M4 21a8 8 0 1 1 16 0" fill="currentColor" stroke="none"/></svg><div>Student credential<div class="dots">•••• &nbsp; •••• &nbsp; 0428</div></div></div>
-<div class="cardfoot">ELIGIBILITY PROOF</div>
-</div><div class="badge bottom"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2L3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></svg> Eligibility verified</div>
-</div></section>
-<section id="how"><h2 data-hi="यह कैसे काम करता है">How it works</h2><div class="steps">
-<div><div class="stepIcon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M5 16q3-5 6 0m3-6h5m-5 4h4"/></svg><small>01</small></div><h3 data-hi="नमूना चुनें">Start with a sample</h3><p data-hi="अस्थायी वॉलेट में एक काल्पनिक छात्र का विवरण देखें।">Use a fictional student profile in a temporary wallet.</p></div><div><div class="stepIcon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg><small>02</small></div><h3 data-hi="शर्त चुनें">Choose a requirement</h3><p data-hi="उम्र, आय या छात्रवृत्ति की पात्रता जाँचें।">Pick a check, such as age, income or scholarship eligibility.</p></div><div><div class="stepIcon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2L3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></svg><small>03</small></div><h3 data-hi="नतीजा देखें">See the result</h3><p data-hi="आपका ब्राउज़र प्रमाण बनाता है और Verity उसे जाँचता है।">Your browser creates a proof. Verity checks it and shows the result.</p></div>
-</div></section></div>
+</section>
 <div id="identity" hidden></div><article id="offline" hidden>
 <small>INTERACTIVE DEMO</small>
 <h2>Try a scholarship proof</h2>

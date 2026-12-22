@@ -26,7 +26,7 @@ try {
   await page.goto('http://127.0.0.1:18978');
   const click=selector=>page.click(selector);
   const tab=id=>click('[data-tab="'+id+'"]');
-  await click('#demo');
+  await click('#signIn');await click('#demo');
   await tab('issuer');
   await page.fill('#code',code);
   await click('#unlock');

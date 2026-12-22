@@ -26,7 +26,7 @@ function task(fn) {
     document.body.classList.add('busy');
     all('button').forEach(b=>b.disabled=true);
     try {await fn(event);}
-    catch(e){notify(e.shortMessage || e.message,true);$('notice').scrollIntoView({block:'nearest'});}
+    catch(e){if($('authDialog').open) $('authFeedback').textContent=e.shortMessage||e.message; else {notify(e.shortMessage || e.message,true);$('notice').scrollIntoView({block:'nearest'});}}
     finally {
       running=false;
       $('demo').firstElementChild.textContent=tr('Try the demo','डेमो आज़माएँ');
@@ -114,7 +114,7 @@ function render(){
   $('sampleBox').hidden=!profile?.sampleMode||active.length>0;
   $('sampleNotice').hidden=!profile?.sampleMode;
   if(profile) {
-    $('signIn').hidden=true;
+    $('authDialog').close();
     $('connect').textContent=accountId?tr('Sign out','साइन आउट'):tr('Disconnect','डिस्कनेक्ट');
     $('identity').hidden=false;
     $('identity').textContent=(accountId?tr('Verity account','Verity खाता'):provider?tr('Connected wallet','वॉलेट'):tr('Temporary wallet','अस्थायी वॉलेट'))+'  ·  '+profile.wallet.slice(0,6)+'…'+profile.wallet.slice(-4);
@@ -190,6 +190,7 @@ async function connect(demo){
   notify(demo?tr('Temporary wallet. Reloading loses access. Open Issuer to create a credential.','अस्थायी वॉलेट। रीफ़्रेश करने पर पहुँच समाप्त होगी।'):tr('Wallet connected','वॉलेट जुड़ गया'));
 }
 $('connect').onclick=task(()=>connect(false));
+$('walletLogin').onclick=task(()=>connect(false));
 $('demo').onclick=task(()=>connect(true));
 $('sample').onclick=task(async()=>{
   await api('sample');
@@ -311,9 +312,10 @@ $('chain').onclick=task(async()=>{
 
 async function hostedMode(){
   const response=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-  if(!response.ok) return;
+  if(!response.ok) throw Error('Account settings unavailable');
   const {standalone,authUrl,publishableKey}=await response.json();
-  if(!standalone&&publishableKey) await initAccounts(authUrl,publishableKey);
+  if(!standalone&&publishableKey) return initAccounts(authUrl,publishableKey);
+  if(!standalone) return walletOnly();
   if(!standalone) return;
   $('landing').hidden=true;
   $('offline').hidden=false;
@@ -332,7 +334,20 @@ async function hostedMode(){
     } catch(e) { $('offlineResult').textContent='Proof generation failed. Reload and try again.'; }
   });
 }
-hostedMode().catch(()=>{});
+function walletOnly(){
+  $('accountOptions').hidden=$('changeMode').hidden=true;
+  $('signIn').onclick=()=>{ $('authTitle').textContent='Log in';$('authFeedback').textContent='Use a wallet or try the demo.';$('authDialog').showModal(); };
+  $('register').onclick=()=>{ $('authTitle').textContent='Create account';$('authFeedback').textContent='Account registration is available on the hosted site. You can also try the demo.';$('authDialog').showModal(); };
+}
+$('closeAuth').onclick=()=>$('authDialog').close();
+const initialized=hostedMode().catch(walletOnly);
+for(const id of ['signIn','register']){
+  const waitForSettings=async()=>{
+    await initialized;
+    if(!profile && $(id).onclick!==waitForSettings) $(id).click();
+  };
+  $(id).onclick=waitForSettings;
+}
 
 function criteria(){
   $('criteria').textContent=$('choice').value==='5'
@@ -383,10 +398,11 @@ async function initAccounts(url,key){
     $('authFeedback').className=error?'error':'';
   };
   function showMethod(usePhone){
+    $('alternatives').hidden=creating;
     phone=usePhone;
     mobile='';
     $('accountOtp').value='';
-    $('authTitle').textContent=creating?tr('Create account','खाता बनाएँ'):tr('Sign in','साइन इन');
+    $('authTitle').textContent=creating?tr('Create account','खाता बनाएँ'):tr('Log in','लॉग इन');
     $('changeMode').textContent=creating?tr('Already registered? Sign in','पहले से खाता है? साइन इन'):tr('New here? Create account','नए हैं? खाता बनाएँ');
     $('phoneMethod').setAttribute('aria-pressed',String(phone));
     $('emailMethod').setAttribute('aria-pressed',String(!phone));
@@ -424,6 +440,7 @@ async function initAccounts(url,key){
     creating=create;
     showMethod(false);
     dialog.showModal();
+    dialog.scrollTop=0;
     $('accountEmail').focus();
   }
   $('signIn').onclick=()=>open(false);
@@ -485,5 +502,6 @@ async function initAccounts(url,key){
     }
   }
   await settings;
-  if(!token) $('signIn').hidden=$('register').hidden=false;
+  if(dialog.open&&!busy&&!mobile) showMethod(phone);
+
 }

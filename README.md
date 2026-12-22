@@ -6,11 +6,11 @@ Verity lets an issuer sign fictional claims, a holder prove one eligibility rule
 
 ## Try the live demo
 
-Open [Verity](https://verity-credential-studio.vercel.app), select **Try the demo**, pick a requirement and select **Generate & verify**. The public site uses fictional samples. **My wallet** and **Verify** support the separate QR workflow.
+Open [Verity](https://verity-credential-studio.vercel.app), select **Log in → Try the demo**, pick a requirement and select **Generate & verify**. The public site uses fictional samples. **My wallet** and **Verify** support the separate QR workflow.
 
 ## Accounts
 
-Choose **Create account** or **Sign in** on the hosted site. Open the emailed link in the same browser. Google and SMS depend on the configured Supabase providers. Account history is separate from wallet history. Guest sessions remain available through **Try the demo**.
+Choose **Create account** or **Log in** on the hosted site. Open the emailed link in the same browser. Google and SMS depend on the configured Supabase providers. Account history is separate from wallet history. Guest sessions remain available through **Try the demo**.
 
 ## Cloud deployment
 
@@ -33,7 +33,7 @@ On Windows you can use `npm.cmd` if PowerShell blocks npm scripts. The first bui
 
 ## Try the whole flow
 
-1. Choose **Try the demo**, or connect MetaMask and sign the login message. A temporary wallet lives in this tab until reload. It cannot deploy contracts or recover earlier credentials.
+1. Choose **Log in → Try the demo**, or connect MetaMask and sign the login message. A temporary wallet lives in this tab until reload. It cannot deploy contracts or recover earlier credentials.
 2. Open **Issuer**, unlock with the terminal code, choose **Use my address** and issue the sample. The registry supports revoking and renewing for 30 days. Renewal reuses the claims and replaces the serial. Issue a fresh credential for changed facts.
 3. Open **Verify**, choose **Scholarship** and create a request. In one tab, the holder form receives the code automatically. With separate wallets, share the QR image or copy its digits to the holder using the same server.
 4. Under **My wallet**, refresh the credentials, select the active one, enter the request code or scan a QR photo, and review the requesting wallet and rule. Generate and share the proof.
