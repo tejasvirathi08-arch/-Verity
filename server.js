@@ -42,6 +42,7 @@ http.createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json');
   try {
     check(req.method==='POST' && req.headers.origin===origin && req.url.startsWith('/api/'),'Invalid origin or route');
+    if(req.url==='/api/config') return res.end(JSON.stringify({standalone:false}));
     let data='';
     for await (const chunk of req) { data+=chunk; check(data.length<16000); }
     const result=await api(req.url.slice(5),JSON.parse(data),req.headers.authorization?.slice(7));

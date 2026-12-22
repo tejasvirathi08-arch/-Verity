@@ -5,3 +5,6 @@ for(const file of ['credential.wasm','credential.zkey','contract.json']) copyFil
 copyFileSync('node_modules/ethers/dist/ethers.umd.min.js','public/ethers.js');
 copyFileSync('node_modules/jsqr/dist/jsQR.js','public/qr.js');
 copyFileSync('node_modules/snarkjs/build/snarkjs.min.js','public/snark.js');
+
+copyFileSync('release/verification_key.json','public/verification_key.json');
+copyFileSync('release/example.json','public/example.json');

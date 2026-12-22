@@ -6,14 +6,15 @@ import { connect } from '../lib/postgres.js';
 let ready;
 function initialize() {
   const {PUBLIC_ORIGIN,POSTGRES_URL,ISSUER_WALLET,VERITY_ISSUER_KEY,VERITY_STORAGE_KEY}=process.env;
+  const sampleMode=process.env.VERITY_SAMPLE_MODE==='true' && !ISSUER_WALLET;
   if(!PUBLIC_ORIGIN?.startsWith('https://') || new URL(PUBLIC_ORIGIN).origin!==PUBLIC_ORIGIN ||
-    !ISSUER_WALLET || VERITY_STORAGE_KEY===VERITY_ISSUER_KEY ||
+    (!ISSUER_WALLET && !sampleMode) || VERITY_STORAGE_KEY===VERITY_ISSUER_KEY ||
     ![VERITY_ISSUER_KEY,VERITY_STORAGE_KEY].every(x=>/^[a-f0-9]{64}$/.test(x||''))) {
     throw Error('Missing or invalid server configuration');
   }
   return service({db:connect(POSTGRES_URL),origin:PUBLIC_ORIGIN,
     issuerKey:Buffer.from(VERITY_ISSUER_KEY,'hex'),storage:Buffer.from(VERITY_STORAGE_KEY,'hex'),
-    admin:getAddress(ISSUER_WALLET),code:null,
+    sampleMode,admin:sampleMode?null:getAddress(ISSUER_WALLET),code:null,
     key:JSON.parse(readFileSync('release/verification_key.json','utf8'))});
 }
 
@@ -21,6 +22,9 @@ export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Content-Type','application/json');
   const reject=(status,error)=>{res.statusCode=status;res.end(JSON.stringify({error}));};
+  if(req.url.split('?')[0]==='/api/config') {
+    return res.end(JSON.stringify({standalone:!process.env.POSTGRES_URL}));
+  }
   if(req.method!=='POST'||!req.headers.origin||req.headers.origin!==process.env.PUBLIC_ORIGIN)
     return reject(403,'Check deployment origin');
   try {

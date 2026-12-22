@@ -85,7 +85,9 @@ function render(){
   if(active.some(c=>c.serial===selected)) $('serial').value=selected;
   $('unlock').hidden=$('code').hidden=!!profile&&!profile.local;
   $('issue').hidden=!profile?.issuer;
-  $('unlockBox').hidden=!!profile?.issuer;
+  $('unlockBox').hidden=!!profile?.issuer||!!profile?.sampleMode;
+  $('sampleBox').hidden=!profile?.sampleMode||active.length>0;
+  $('sampleNotice').hidden=!profile?.sampleMode;
   if(profile) {
     $('connect').textContent=tr('Disconnect','डिस्कनेक्ट');
     $('identity').textContent=profile.wallet;
@@ -141,10 +143,15 @@ async function connect(demo){
   token=(await api('login',{message,signature})).token;
   if(!demo) window.ethereum.on('accountsChanged',()=>location.reload());
   await refresh();
-  notify(demo?tr('Temporary wallet. Reloading loses access. Use the issuer tab to create a sample.','अस्थायी वॉलेट। रीफ़्रेश करने पर पहुँच समाप्त होगी।'):tr('Wallet connected','वॉलेट जुड़ गया'));
+  notify(demo?tr('Temporary wallet. Reloading loses access. Use Holder for a sample or Issuer for authorized issuance.','अस्थायी वॉलेट। रीफ़्रेश करने पर पहुँच समाप्त होगी।'):tr('Wallet connected','वॉलेट जुड़ गया'));
 }
 $('connect').onclick=task(()=>connect(false));
 $('demo').onclick=task(()=>connect(true));
+$('sample').onclick=task(async()=>{
+  await api('sample');
+  await refresh();
+  notify('Fictional credential ready. Open Verifier and create a request.');
+});
 $('unlock').onclick=task(async()=>{
   await api('unlock',{code:$('code').value.trim()});
   $('code').value='';
@@ -252,3 +259,26 @@ $('chain').onclick=task(async()=>{
   const valid=await new ethers.Contract(addr,artifact.abi,signer).verifyProof(...JSON.parse('['+data+']'));
   notify(valid?'EVM proof valid · '+verdict(receipt.eligible):'EVM proof invalid',!valid);
 });
+
+async function hostedMode(){
+  const response=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  if(!response.ok) return;
+  const {standalone}=await response.json();
+  if(!standalone) return;
+  $('offline').hidden=false;
+  for(const el of all('nav,section.grid,#connect,#identity,#notice')) el.hidden=true;
+  $('tryProof').onclick=task(async()=>{
+    $('offlineResult').textContent='Generating the proof...';
+    $('proofDetails').hidden=true;
+    try {
+      const [sample,key]=await Promise.all(['/example.json','/verification_key.json'].map(async url=>(await fetch(url)).json()));
+      const challenge=BigInt(ethers.hexlify(ethers.randomBytes(16))).toString();
+      const {proof,publicSignals}=await snarkjs.groth16.fullProve({...sample,challenge,policy:5},'/credential.wasm','/credential.zkey');
+      const valid=await snarkjs.groth16.verify(key,publicSignals,proof);
+      $('offlineResult').textContent=valid?'Verified · '+verdict(publicSignals[0]==='1'):'Proof invalid';
+      $('proofText').textContent=JSON.stringify({proof,publicSignals},null,2);
+      $('proofDetails').hidden=false;
+    } catch(e) { $('offlineResult').textContent='Proof generation failed. Reload and try again.'; }
+  });
+}
+hostedMode().catch(()=>{});

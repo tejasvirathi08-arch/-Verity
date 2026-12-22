@@ -56,6 +56,17 @@ async function run(){
   assert.equal((await h('present',{...next,...await prove(other)})).eligible,false);
   await a('revoke',renewed);
   await assert.rejects(v('verify',next),/revoked/);
+  const sampleApi=await service({...config,admin:null,sampleMode:true});
+  const {message}=await sampleApi('nonce',{address:verifier.address});
+  const {token}=await sampleApi('login',{message,signature:await verifier.signMessage(message)});
+  const sampleCard=await sampleApi('sample',{wallet:admin.address,age:99},token);
+  assert.deepEqual(await sampleApi('sample',{},token),sampleCard);
+  const request=await sampleApi('request',{policy:5},token);
+  const sampleInput=await sampleApi('input',{...request,...sampleCard},token);
+  assert.equal(sampleInput.age,21);
+  assert.equal(sampleInput.holder,BigInt(verifier.address).toString());
+  await assert.rejects(sampleApi('issue',sample,token));
+  console.log('Sample wallet isolation passed');
   console.log('Wallet login, roles, QR, renewal, eligibility, replay and revocation passed');
 }
 

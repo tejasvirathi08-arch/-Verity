@@ -12,3 +12,6 @@ contracts/Verifier.sol
 /.verity/
 /.vercel/
 /public/
+
+
+/supabase/.temp/

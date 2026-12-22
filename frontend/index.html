@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Verity · Credential studio</title>
 <link rel="stylesheet" href="/style.css">
 <script defer src="/ethers.js"></script>
@@ -21,11 +22,19 @@
 <p data-hi="उम्र या आय बताए बिना ज़रूरी शर्तें साबित करें।">Prove a requirement without sharing your exact age or income.</p>
 <div id="identity"><button id="demo" class="soft" data-hi="अस्थायी डेमो वॉलेट आज़माएँ">Try a temporary demo wallet</button></div>
 </div><div class="seal" aria-hidden="true"><span>✓</span></div></section>
+<article id="offline" hidden>
+<small>INTERACTIVE DEMO</small>
+<h2>Try a scholarship proof</h2>
+<p>Fictional student &middot; Age 21 &middot; Annual income &#8377;35,000 &middot; State 12. Generate and verify a proof entirely in this browser. Nothing is saved. Wallet sign-in and shared verification are waiting for the database connection.</p>
+<button id="tryProof">Generate and verify</button>
+<p id="offlineResult" role="status"></p>
+<details hidden id="proofDetails"><summary>View proof</summary><code id="proofText"></code></details>
+</article>
 <nav><button data-tab="holder" data-hi="धारक">Holder</button><button data-tab="issuer" data-hi="जारीकर्ता">Issuer</button><button data-tab="verifier" data-hi="सत्यापनकर्ता">Verifier</button></nav>
 <div id="notice" role="status" data-hi="शुरू करने के लिए वॉलेट जोड़ें।">Connect a wallet to begin. Use sample data only.</div>
 <section id="holder" class="grid">
 <article><small>01 / WALLET</small><h2 data-hi="मेरे प्रमाणपत्र">My credentials</h2>
-<div id="cards"></div><button class="soft refresh" data-hi="रीफ़्रेश">Refresh</button></article>
+<div id="sampleBox" hidden><p>Fictional demo only &middot; Age 21, income &#8377;35,000, state 12, student, unemployed. Valid for one day.</p><button id="sample">Get sample credential</button></div><div id="cards"></div><button class="soft refresh" data-hi="रीफ़्रेश">Refresh</button></article>
 <article><small>02 / PRESENT</small><h2 data-hi="प्रमाण बनाएँ">Generate a proof</h2>
 <label><span data-hi="सक्रिय प्रमाणपत्र">Active credential</span><select id="serial"></select></label>
 <label><span data-hi="अनुरोध कोड">Request code</span><input id="requestId" inputmode="numeric"></label>
@@ -37,7 +46,7 @@
 </article></section>
 <section class="grid" id="issuer" hidden>
 <article><small>01 / AUTHORITY</small><h2 data-hi="प्रमाणपत्र जारी करें">Issue a credential</h2>
-<div id="unlockBox"><p data-hi="स्थानीय सर्वर का कोड डालें या अधिकृत वॉलेट जोड़ें।">Use the issuer code printed by the local server or connect the authorized issuer wallet.</p><input type="password" id="code" aria-label="Issuer code"><button id="unlock" data-hi="अनलॉक करें">Unlock issuer tools</button></div>
+<p id="sampleNotice" hidden>Public demo mode. Get your own fictional sample under Holder. Custom issuance is disabled.</p><div id="unlockBox"><p data-hi="स्थानीय सर्वर का कोड डालें या अधिकृत वॉलेट जोड़ें।">Use the issuer code printed by the local server or connect the authorized issuer wallet.</p><input type="password" id="code" aria-label="Issuer code"><button id="unlock" data-hi="अनलॉक करें">Unlock issuer tools</button></div>
 <form id="issue" hidden>
 <label><span data-hi="धारक का पता">Holder address</span><input id="recipient" required placeholder="0x…"></label>
 <button type="button" class="soft" id="mine" data-hi="मेरा पता">Use my address</button>

@@ -2,6 +2,8 @@
 
 Use a separate test project and fictional credentials. The hosted API uses a private PostgreSQL schema and one authorized issuer wallet. The browser never needs a Supabase API key. The SQLite file and local issuer access code stay on your computer. Local cards are not copied to the cloud.
 
+With no POSTGRES_URL configured, the production site offers an independent in-browser proof using a public, fictional sample. It does not use the registry or save personal data.
+
 ## 1. Set up Supabase
 
 Create a project or choose an existing one for this demo. Run [the migration](supabase/migrations/202612220001_verity.sql) in its SQL editor as the database owner. This creates the verity schema with three tables, enables row-level security and removes public access. Leave that schema out of the exposed Data API schemas.
@@ -23,6 +25,8 @@ Set these [Vercel environment variables](https://vercel.com/docs/environment-var
 | ISSUER_WALLET | Public Ethereum address of the authorized issuer, beginning with 0x |
 | VERITY_ISSUER_KEY | First 64-character hex value from the generated file |
 | VERITY_STORAGE_KEY | Second 64-character hex value from the generated file |
+
+For a fictional public demo, omit ISSUER_WALLET and set VERITY_SAMPLE_MODE=true. Each signed-in wallet can obtain only its own fixed sample. Use a separate issuer key and database for any non-demo environment.
 
 Redeploy after setting the variables. Visit the exact configured origin. A different preview host will fail origin checks. Use separate data and distinct keys for previews. Enable deployment protection and request rate limiting before sharing the demo.
 
