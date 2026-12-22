@@ -5,23 +5,47 @@ include "../node_modules/circomlib/circuits/comparators.circom";
 template CredentialEligibility() {
     signal input issuerPubKeyX;
     signal input issuerPubKeyY;
-    signal input R8x;
-    signal input R8y;
-    signal input S;
-
+    signal input holder;
+    signal input serial;
+    signal input expiry;
+    signal input challenge;
+    signal input policy;
+    signal private input R8x;
+    signal private input R8y;
+    signal private input S;
     signal private input age;
-    signal private input stateCode;
     signal private input income;
-    signal private input nonce;
-
+    signal private input stateCode;
+    signal private input student;
+    signal private input employed;
+    signal private input salt;
     signal output eligible;
+    signal output binding;
 
-    component msgHash = Poseidon(4);
+    component ageRange = Num2Bits(8);
+    ageRange.in <== age;
+    component incomeRange = Num2Bits(32);
+    incomeRange.in <== income;
+    component stateCodeRange = Num2Bits(8);
+    stateCodeRange.in <== stateCode;
+    component studentRange = Num2Bits(1);
+    studentRange.in <== student;
+    component employedRange = Num2Bits(1);
+    employedRange.in <== employed;
+    component expiryRange = Num2Bits(32);
+    expiryRange.in <== expiry;
+    component holderRange = Num2Bits(160);
+    holderRange.in <== holder;
+    component msgHash = Poseidon(9);
     msgHash.inputs[0] <== age;
-    msgHash.inputs[1] <== stateCode;
-    msgHash.inputs[2] <== income;
-    msgHash.inputs[3] <== nonce;
-
+    msgHash.inputs[1] <== income;
+    msgHash.inputs[2] <== stateCode;
+    msgHash.inputs[3] <== student;
+    msgHash.inputs[4] <== employed;
+    msgHash.inputs[5] <== holder;
+    msgHash.inputs[6] <== serial;
+    msgHash.inputs[7] <== expiry;
+    msgHash.inputs[8] <== salt;
     component verifier = EdDSAPoseidonVerifier();
     verifier.enabled <== 1;
     verifier.Ax <== issuerPubKeyX;
@@ -31,11 +55,47 @@ template CredentialEligibility() {
     verifier.S <== S;
     verifier.M <== msgHash.out;
 
-    component ageCheck = GreaterEqThan(8);
-    ageCheck.in[0] <== age;
-    ageCheck.in[1] <== 18;
+    component tag = Poseidon(3);
+    tag.inputs[0] <== msgHash.out;
+    tag.inputs[1] <== challenge;
+    tag.inputs[2] <== policy;
+    binding <== tag.out;
 
-    eligible <== ageCheck.out;
+    component adult = GreaterEqThan(8);
+    adult.in[0] <== age;
+    adult.in[1] <== 18;
+    component young = LessEqThan(8);
+    young.in[0] <== age;
+    young.in[1] <== 25;
+    component low = LessThan(32);
+    low.in[0] <== income;
+    low.in[1] <== 250000;
+    component resident = IsEqual();
+    resident.in[0] <== stateCode;
+    resident.in[1] <== 12;
+    signal ageBand;
+    signal localStudent;
+    signal qualified;
+    signal scholarship;
+    ageBand <== adult.out * young.out;
+    localStudent <== resident.out * student;
+    qualified <== localStudent * ageBand;
+    scholarship <== qualified * low.out;
+
+    component choose[6];
+    signal result[6];
+    for (var i=0; i<6; i++) {
+        choose[i] = IsEqual();
+        choose[i].in[0] <== policy;
+        choose[i].in[1] <== i;
+    }
+    result[0] <== choose[0].out * adult.out;
+    result[1] <== choose[1].out * low.out;
+    result[2] <== choose[2].out * resident.out;
+    result[3] <== choose[3].out * student;
+    result[4] <== choose[4].out * employed;
+    result[5] <== choose[5].out * scholarship;
+    choose[0].out + choose[1].out + choose[2].out + choose[3].out + choose[4].out + choose[5].out === 1;
+    eligible <== result[0]+result[1]+result[2]+result[3]+result[4]+result[5];
 }
-
 component main = CredentialEligibility();

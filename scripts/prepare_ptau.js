@@ -13,7 +13,7 @@ if (process.argv.includes('--keys')) {
   run('zkey', 'contribute', 'out/initial.zkey', 'out/credential.zkey', entropy());
   run('zkey', 'export', 'verificationkey', 'out/credential.zkey', 'out/verification_key.json');
 } else if (!existsSync(prepared)) {
-  // Power 13 covers the demo's 4518 constraints. Cache only a completed file.
+  // Power 13 covers the demo's 5207 constraints. Cache only a completed file.
   run('powersoftau', 'new', 'bn128', '13', 'out/demo-13.ptau');
   run('powersoftau', 'contribute', 'out/demo-13.ptau', 'out/contributed.ptau', entropy());
   run('powersoftau', 'prepare', 'phase2', 'out/contributed.ptau', prepared + '.tmp');
