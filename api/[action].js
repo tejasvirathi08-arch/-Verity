@@ -3,6 +3,9 @@ import { getAddress } from 'ethers';
 import { service, RequestError } from '../lib/service.js';
 import { connect } from '../lib/postgres.js';
 
+for(const name of ['VERITY_ISSUER_KEY','VERITY_STORAGE_KEY','VERITY_SAMPLE_MODE','POSTGRES_URL','PUBLIC_ORIGIN']) {
+  if(process.env[name]) process.env[name]=process.env[name].trim();
+}
 let ready;
 function initialize() {
   const {PUBLIC_ORIGIN,POSTGRES_URL,ISSUER_WALLET,VERITY_ISSUER_KEY,VERITY_STORAGE_KEY}=process.env;

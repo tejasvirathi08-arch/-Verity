@@ -1,12 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "regions": ["bom1"],
   "buildCommand": "npm run build:web",
   "outputDirectory": "public",
   "functions": {
     "api/*.js": {
       "maxDuration": 60,
-      "includeFiles": "release/verification_key.json"
+      "includeFiles": "{lib/supabase-ca.crt,release/verification_key.json}"
     }
   },
   "headers": [
