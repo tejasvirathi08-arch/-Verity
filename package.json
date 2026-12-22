@@ -1,0 +1,33 @@
+{
+  "name": "zk-credential-proof-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:circuit": "node scripts/compile_circuit.js",
+    "setup:ptau": "node scripts/prepare_ptau.js",
+    "setup": "node scripts/prepare_ptau.js --keys",
+    "generate:input": "node scripts/generate_input.js",
+    "prepare:verifier": "node scripts/render_verifier.js",
+    "compile:verifier": "npx hardhat compile",
+    "deploy:verifier": "npx hardhat run scripts/deploy_verifier.js --network localhost",
+    "prove": "node scripts/run_proof.js",
+    "verify": "npx snarkjs groth16 verify out/verification_key.json out/public.json out/proof.json",
+    "demo": "npm run build:circuit && npm run setup:ptau && npm run setup && npm run generate:input && npm run prove && npm run verify",
+    "full-demo": "npm run demo && npm run prepare:verifier && npm run compile:verifier",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "circom": "^0.5.33",
+    "circom2": "^0.2.23",
+    "circomlib": "^0.5.5",
+    "ejs": "^3.1.10",
+    "ethers": "^6.13.2",
+    "hardhat": "^2.22.13",
+    "snarkjs": "^0.7.6"
+  },
+  "dependencies": {
+    "circomlibjs": "^0.1.7"
+  }
+}
